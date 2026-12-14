@@ -41,11 +41,12 @@ function StationPage() {
     if (phase === 'reward') {
       play('win');
       confetti(160);
-      say(`أحسنت! حصلت على وسام ${st?.badge ?? ''}`);
+      if (st) say(`أحسنت! حصلت على وسام ${st.badge}. ${st.idea}`, `st-${st.id}-win`);
     }
   }, [phase]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
-    if (phase === 'intro' && st && line > 0) say(st.lines[line]);
+    if (phase === 'intro' && st && line > 0) say(st.lines[line], `st-${st.id}-${line + 1}`);
+    if (phase === 'check' && st) say(st.check.text, `st-${st.id}-q`);
   }, [line, phase]); // eslint-disable-line react-hooks/exhaustive-deps
   if (!st) return <Navigate to="/learn" replace />;
   if (!r?.pre) return <Navigate to="/learn/pre" replace />;
@@ -96,7 +97,7 @@ function StationPage() {
             <Guard size={96} mood={line === 0 ? 'wave' : 'think'} className="sm-bob" />
             <div className="sm-bubble big" key={line}>
               <span>{st.lines[line]}</span>
-              <Speak text={st.lines[line]} />
+              <Speak text={st.lines[line]} id={`st-${st.id}-${line + 1}`} />
             </div>
           </div>
           <div className="sm-scene-actions">

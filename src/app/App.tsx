@@ -21,6 +21,8 @@ import {
 import { AccountPage, UsersPage } from "../auth/UsersPages";
 import { StudentLoginPage } from "../secure/StudentLogin";
 import { CoverPage } from "../secure/Cover";
+import { VoicesPage } from "../secure/VoicesPage";
+import { BattlePage } from "../secure/Battle";
 import { BagPage, GoalsPage, HookPage, MapPage } from "../secure/Mission";
 import { JourneyHome, SecureLayout } from "../secure/Journey";
 import { StationRoute } from "../secure/Station";
@@ -72,12 +74,14 @@ function Root() {
               <Route path="certificate" element={<CertificatePage />} />
               <Route path="creator" element={<CreatorPage />} />
             </Route>
+            <Route path="battle" element={<BattlePage />} />
             <Route element={<AppShell />}>
               <Route index element={<ClassDashboard />} />
               <Route path="class" element={<ClassListPage />} />
               <Route path="class/:key" element={<StudentDetailPage />} />
               <Route path="receive" element={<ReceivePage />} />
               <Route path="guide" element={<TeacherGuidePage />} />
+              <Route path="voices" element={<VoicesPage />} />
               <Route path="ai-studio" element={<AiStudioPage />} />
               <Route path="settings" element={<SettingsPage />} />
               <Route path="about" element={<About />} />

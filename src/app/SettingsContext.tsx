@@ -56,6 +56,18 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
         await db.open();
         const s = await loadSettings(db);
         if (!alive) return;
+        // SECURE ME: devices that kept the old dark look move once to the new light identity.
+        try {
+          if (!localStorage.getItem('secureme.look.v2')) {
+            localStorage.setItem('secureme.look.v2', '1');
+            if (s.theme !== 'light') {
+              s.theme = 'light';
+              await saveSetting(db, 'theme', 'light');
+            }
+          }
+        } catch {
+          /* storage blocked: keep what is saved */
+        }
         setSettings(s);
         void requestPersistence();
       } catch (e) {

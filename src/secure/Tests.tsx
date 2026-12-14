@@ -3,8 +3,9 @@ import { Link, Navigate } from 'react-router-dom';
 import { Award, Check, Play, RotateCcw, X } from 'lucide-react';
 import { POST_PASS, POST_TEST, PRE_TEST, STATIONS, type Question } from './content';
 import { allStationsDone, updateMine, useMyRecord } from './progress';
-import { Guard } from './art';
-import { QuestionCard } from './ui';
+import { Guard, TeacherArt } from './art';
+import { QuestionCard, Speak } from './ui';
+import { VOICE_BY_ID } from './voice';
 import { ThingIcon } from './icons';
 import { confetti, play, praise, say } from './fx';
 import { PageNav } from './Mission';
@@ -48,11 +49,12 @@ export function PreTestPage() {
   return (
     <div className="sm-station" style={{ '--c': '#2f7bff' } as React.CSSProperties} data-testid="page-pre">
       <div className="sm-gate-hero">
-        <Guard size={92} mood="think" className="sm-bob" />
+        <TeacherArt size={110} />
         <div className="sm-bubble">
           <b>بوابة الحارس</b>
           <span>سؤالان فقط لنبدأ. لا تقلق!</span>
         </div>
+        <Speak text={VOICE_BY_ID['pre-intro'].text} id="pre-intro" label="استمع إلى المعلم" />
       </div>
       <section className="sm-play">
         <QuestionCard key={PRE_TEST[run.i].id} q={PRE_TEST[run.i]} n={run.i + 1} total={PRE_TEST.length} mode="test" onDone={(c) => run.answer(c)} />
@@ -111,6 +113,7 @@ export function PostTestPage() {
             {POST_TEST.length} أسئلة. أجب {POST_PASS} صح لتصبح بطلًا!
           </span>
         </div>
+        <Speak text={VOICE_BY_ID['post-intro'].text} id="post-intro" label="استمع إلى المعلم" />
       </div>
       <div className="sm-castle-bar" aria-hidden="true">
         {POST_TEST.map((_, k) => (
@@ -131,8 +134,8 @@ function PostResult({ answers, onRetake }: { answers: (number | null)[]; onRetak
     if (passed) {
       play('win');
       confetti(220);
-      praise(true, 'برافو!');
-    } else say('قريب! حاول مرة ثانية');
+      praise(true, 'برافو!', 'bravo');
+    } else say('قريب! حاول مرة ثانية، أنت تستطيع.', 'retry-final');
   }, [passed]);
   return (
     <div className="sm-station" style={{ '--c': passed ? '#ffb347' : '#7c8db5' } as React.CSSProperties} data-testid="post-result">

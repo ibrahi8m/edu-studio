@@ -1,3 +1,4 @@
+import { PRAISE_LINES, RETRY_LINES, voiceUrl } from './voice';
 /**
  * Game feel for the student journey: short synthesized sounds (no files, works offline) and a confetti burst.
  * Sounds play only after a tap, and the student can switch them off (remembered on this device).
@@ -156,9 +157,7 @@ function arabicVoice(): SpeechSynthesisVoice | null {
 }
 export const hasArabicVoice = () => !!arabicVoice();
 
-/** Reads a line aloud when the voice is on and the device has an Arabic voice. */
-export function say(text: string) {
-  if (!voiceOn || !on) return;
+function speakTTS(text: string) {
   const v = arabicVoice();
   if (!v) return;
   try {
@@ -173,18 +172,51 @@ export function say(text: string) {
   }
 }
 
-const PRAISE = ['أحسنت!', 'رائع!', 'ممتاز!', 'إبداع!', 'مذهل!', 'عمل جميل!', 'واصل تقدّمك!', 'إجابة صحيحة!'];
-const RETRY = ['حاول مرة ثانية', 'قرّبت! فكّر مرة أخرى', 'لا بأس، جرّب من جديد'];
+const missing = new Set<string>();
+let current: HTMLAudioElement | null = null;
+
+/** Stops whatever is being read. */
+export function hush() {
+  current?.pause();
+  current = null;
+  if (typeof speechSynthesis !== 'undefined') speechSynthesis.cancel();
+}
+
+/**
+ * Reads a line aloud when the voice is on: the recorded clip voice/<id>.mp3 if there is one,
+ * otherwise the device's Arabic voice (when it has one).
+ */
+export function say(text: string, id?: string, force = false) {
+  if ((!force && (!voiceOn || !on)) || typeof window === 'undefined') return;
+  hush();
+  if (id && !missing.has(id) && typeof Audio !== 'undefined') {
+    const a = new Audio(voiceUrl(id));
+    current = a;
+    const fallback = () => {
+      if (missing.has(id)) return;
+      missing.add(id);
+      if (current === a) speakTTS(text);
+    };
+    a.addEventListener('error', fallback, { once: true });
+    a.play().catch(fallback);
+    return;
+  }
+  speakTTS(text);
+}
+
 
 /** A word of encouragement that pops up (and is spoken), after an answer. */
-export function praise(ok: boolean, text?: string) {
+export function praise(ok: boolean, text?: string, id?: string) {
   if (typeof document === 'undefined') return;
-  const words = text ?? (ok ? PRAISE : RETRY)[Math.floor(Math.random() * (ok ? PRAISE : RETRY).length)];
+  const list = ok ? PRAISE_LINES : RETRY_LINES;
+  const k = Math.floor(Math.random() * list.length);
+  const words = text ?? list[k];
+  const clip = id ?? (text ? undefined : `${ok ? 'praise' : 'retry'}-${k + 1}`);
   const el = document.createElement('div');
   el.className = `sm-praise ${ok ? 'is-ok' : 'is-retry'}`;
   el.setAttribute('role', 'status');
   el.textContent = words;
   document.body.appendChild(el);
   setTimeout(() => el.remove(), 1900);
-  say(words);
+  say(words, clip);
 }

@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link, Navigate } from 'react-router-dom';
-import { Gamepad2, GraduationCap, KeyRound, Music, Play, ShieldCheck, Trophy, Wind } from 'lucide-react';
+import { Gamepad2, GraduationCap, KeyRound, Music, Play, ShieldCheck, Trophy, Volume2, Wind } from 'lucide-react';
 import { useAuth } from '../auth/session';
 import { homeFor } from '../auth/types';
 import { useSettings } from '../app/SettingsContext';
@@ -8,7 +8,8 @@ import { useAudio } from '../audio/AudioControl';
 import { play as playMusic, stop as stopMusic } from '../audio/engine';
 import { TeacherArt, Tatreez } from './art';
 import { ThingIcon } from './icons';
-import { play } from './fx';
+import { play, say } from './fx';
+import { VOICE_BY_ID } from './voice';
 
 const TITLE = 'حارس المعلومات';
 
@@ -43,6 +44,9 @@ export function CoverPage() {
       <div className="sm-cover-tools">
         <button type="button" className="sm-cover-chip" onClick={() => (musicOn ? stopMusic() : playMusic('tech', settings.musicVolume || 0.35))} aria-pressed={musicOn} data-testid="cover-music">
           <Music size={16} aria-hidden="true" /> {musicOn ? 'إيقاف الموسيقى' : 'تشغيل الموسيقى'}
+        </button>
+        <button type="button" className="sm-cover-chip" onClick={() => say(VOICE_BY_ID['cover-welcome'].text, 'cover-welcome', true)} data-testid="cover-voice">
+          <Volume2 size={16} aria-hidden="true" /> ترحيب المعلم
         </button>
         <button type="button" className="sm-cover-chip" onClick={() => void update('motion', calm ? 'system' : 'reduce')} aria-pressed={calm} data-testid="cover-calm">
           <Wind size={16} aria-hidden="true" /> حركة هادئة

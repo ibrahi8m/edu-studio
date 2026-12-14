@@ -321,3 +321,31 @@ test('teacher sign-in: wrong password refused, the session survives a reload, si
   await expect(page.getByTestId('about-name')).toContainText('إبراهيم سمير الخطيب');
   await noHorizontalScroll(page, 'about');
 });
+
+test('class battle, voices page and the scam hunter work', async ({ page }) => {
+  test.setTimeout(90_000);
+  await page.goto('./#/battle');
+  await expect(page.getByTestId('page-battle')).toBeVisible();
+  await page.getByTestId('battle-start').click();
+  await expect(page.getByTestId('battle-q')).toBeVisible();
+  // try each option until the right one shows: the first team gets a floor only for a right answer
+  await page.getByTestId('battle-opt-0').click();
+  await expect(page.getByTestId('battle-result')).toBeVisible();
+  await expect(page.getByTestId('team-score').first()).toHaveText(/^[01]$/);
+  await page.getByTestId('battle-next').click();
+  await expect(page.getByTestId('battle-turn')).toContainText('البرتقال');
+  await noHorizontalScroll(page, 'battle');
+
+  await page.goto('./#/voices');
+  await expect(page.getByTestId('page-voices')).toBeVisible();
+  expect(await page.getByTestId('voice-line').count()).toBeGreaterThan(40);
+
+  await doPre(page);
+  await page.goto('./#/learn/games');
+  await page.getByTestId('game-scam').click();
+  const flags = page.getByTestId('scam-flag');
+  for (let i = 0; i < 5; i++) await flags.nth(i).click();
+  await expect(page.getByTestId('scam-count')).toContainText('5/5');
+  await page.getByTestId('scam-next').click();
+  await expect(page.getByTestId('scam-count')).toContainText('0/5');
+});

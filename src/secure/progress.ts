@@ -26,7 +26,7 @@ export interface StudentRecord {
   preview?: boolean;
   pre?: { answers: (number | null)[]; at: number };
   stations: Partial<Record<StationId, StationResult>>;
-  games: { weak?: number; factors?: number };
+  games: { weak?: number; factors?: number; scam?: number; speed?: number; race?: number };
   post?: { answers: (number | null)[]; score: number; at: number; attempts: number };
   tips: { text: string; at: number }[];
   /** Lesson pages the student has opened (goals, hook, map). */
@@ -161,7 +161,7 @@ export const allStationsDone = (r: StudentRecord | null) => stationsDone(r) === 
 export const totalStars = (r: StudentRecord | null) => STATIONS.reduce((n, s) => n + (r?.stations[s.id]?.stars ?? 0), 0);
 /** Points shown to the student: stars, games and the tests. */
 export const points = (r: StudentRecord | null) =>
-  totalStars(r) * 100 + (r?.games.weak ?? 0) * 10 + (r?.games.factors ?? 0) * 10 + (r?.pre ? 50 : 0) + (r?.post ? r.post.score * 50 : 0);
+  totalStars(r) * 100 + (r?.games.weak ?? 0) * 10 + (r?.games.factors ?? 0) * 10 + (r?.games.scam ?? 0) * 10 + (r?.games.speed ?? 0) * 10 + (r?.games.race ?? 0) * 30 + (r?.pre ? 50 : 0) + (r?.post ? r.post.score * 50 : 0);
 
 /* ───────── moving results between devices (QR code or file) ───────── */
 

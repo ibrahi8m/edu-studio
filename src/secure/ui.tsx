@@ -3,49 +3,29 @@ import { Check, Lightbulb, RotateCcw, Type, Volume2, VolumeX, X } from 'lucide-r
 import { useSettings } from '../app/SettingsContext';
 import { PICTURE_COUNT, PICTURES, type PictureId, type Question } from './content';
 import { PictureIcon } from './art';
-import { play, praise } from './fx';
+import { hush, play, praise, say } from './fx';
 
 /* ───────── read aloud (the device's Arabic voice, if it has one) ───────── */
 
-function arabicVoice(): SpeechSynthesisVoice | null {
-  if (typeof speechSynthesis === 'undefined') return null;
-  return speechSynthesis.getVoices().find((v) => v.lang?.toLowerCase().startsWith('ar')) ?? null;
-}
 
-export function Speak({ text, label = 'استمع' }: { text: string; label?: string }) {
+export function Speak({ text, id, label = 'استمع' }: { text: string; id?: string; label?: string }) {
   const [on, setOn] = useState(false);
-  const [missing, setMissing] = useState(false);
-  useEffect(() => () => {
-    if (typeof speechSynthesis !== 'undefined') speechSynthesis.cancel();
-  }, []);
-  if (typeof speechSynthesis === 'undefined') return null;
+  useEffect(() => () => hush(), []);
   const toggle = () => {
     if (on) {
-      speechSynthesis.cancel();
+      hush();
       setOn(false);
       return;
     }
-    const v = arabicVoice();
-    if (!v) {
-      setMissing(true);
-      return;
-    }
-    const u = new SpeechSynthesisUtterance(text);
-    u.voice = v;
-    u.lang = v.lang;
-    u.rate = 0.92;
-    u.onend = () => setOn(false);
-    u.onerror = () => setOn(false);
-    speechSynthesis.cancel();
-    speechSynthesis.speak(u);
+    say(text, id, true);
     setOn(true);
+    window.setTimeout(() => setOn(false), Math.min(12000, 1500 + text.length * 90));
   };
   return (
     <span className="sm-speak">
       <button type="button" className="sm-round sm-speak-btn" onClick={toggle} aria-pressed={on} aria-label={on ? 'إيقاف القراءة' : label} title={label} data-testid="speak">
         {on ? <VolumeX size={18} aria-hidden="true" /> : <Volume2 size={18} aria-hidden="true" />}
       </button>
-      {missing && <span className="muted sm-small">لا يوجد صوت عربي على هذا الجهاز. اقرأ النص.</span>}
     </span>
   );
 }

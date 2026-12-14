@@ -6,6 +6,8 @@ import { allStationsDone, stationsDone, totalStars, updateMine, useMyRecord, typ
 import { TeacherArt } from './art';
 import { STATION_COLOR, STATION_ICON, ThingIcon } from './icons';
 import { confetti, play, praise, say } from './fx';
+import { Speak } from './ui';
+import { VOICE_BY_ID } from './voice';
 
 /* ───────── the mission: one ordered path through the lesson ───────── */
 
@@ -140,12 +142,14 @@ function useSeen(key: 'goals' | 'hook' | 'map', when = true) {
   }, [when, r?.pre]); // eslint-disable-line react-hooks/exhaustive-deps
 }
 
-function PageHead({ kicker, title, sub }: { kicker: string; title: string; sub?: string }) {
+function PageHead({ kicker, title, sub, voice }: { kicker: string; title: string; sub?: string; voice?: string }) {
+  const line = voice ? VOICE_BY_ID[voice] : undefined;
   return (
     <header className="sm-pagehead">
       <span className="sm-kicker">{kicker}</span>
       <h1>{title}</h1>
       {sub && <p>{sub}</p>}
+      {line && <Speak text={line.text} id={line.id} label="استمع إلى المعلم" />}
     </header>
   );
 }
@@ -169,7 +173,7 @@ export function GoalsPage() {
   if (!r?.pre) return <Navigate to="/learn/pre" replace />;
   return (
     <div className="sm-lesson" data-testid="page-goals">
-      <PageHead kicker="قبل أن نبدأ" title="أهداف المهمة" sub="في نهاية الرحلة ستكون قادرًا على:" />
+      <PageHead kicker="قبل أن نبدأ" title="أهداف المهمة" sub="في نهاية الرحلة ستكون قادرًا على:" voice="goals-intro" />
       <div className="sm-goals">
         <div className="sm-goals-guide">
           <TeacherArt size={170} />
@@ -228,7 +232,7 @@ export function HookPage() {
         setPhase('done');
         play('win');
         confetti(90);
-        say('القفل القوي صمد! في هذه المهمة ستتعلم كيف تصنع قفلًا مثله.');
+        say('القفل القوي صمد! في هذه المهمة ستتعلم كيف تصنع قفلًا مثله.', 'hook-done');
       }
     }, 110);
     return () => clearInterval(iv);
@@ -236,7 +240,7 @@ export function HookPage() {
   if (!r?.pre) return <Navigate to="/learn/pre" replace />;
   return (
     <div className="sm-lesson" data-testid="page-hook">
-      <PageHead kicker="تمهيد" title="هل يُكسر القفل؟" sub="روبوت لصّ يجرّب آلاف كلمات المرور في الثانية. أيّ القفلين سيصمد؟" />
+      <PageHead kicker="تمهيد" title="هل يُكسر القفل؟" sub="روبوت لصّ يجرّب آلاف كلمات المرور في الثانية. أيّ القفلين سيصمد؟" voice="hook-intro" />
       <div className={`sm-hack phase-${phase}`}>
         <div className="sm-hack-bot" aria-hidden="true">
           <span className="eye" />
@@ -285,7 +289,7 @@ export function MapPage() {
   if (!allStationsDone(r)) return <Navigate to="/learn" replace />;
   return (
     <div className="sm-lesson" data-testid="page-map">
-      <PageHead kicker="قبل التحدي النهائي" title="خريطة الدرس" sub="كل ما تعلمته في صفحة واحدة." />
+      <PageHead kicker="قبل التحدي النهائي" title="خريطة الدرس" sub="كل ما تعلمته في صفحة واحدة." voice="map-intro" />
       <section className="sm-info">
         <div className="sm-info-hero">
           <ShieldCheck size={40} aria-hidden="true" />

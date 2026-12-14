@@ -1,6 +1,5 @@
 import { useEffect, useRef } from 'react';
-import { BrandGlyph, Wordmark } from './Brand';
-import { TeacherArt } from '../secure/art';
+import { TeacherArt, Tatreez } from '../secure/art';
 
 const DURATION = 1800;
 
@@ -21,26 +20,26 @@ export function Splash({ onDone, ownerName }: { onDone: () => void; ownerName: s
   }, [onDone]);
 
   return (
-    <div className="splash" role="dialog" aria-modal="true" aria-label="شاشة البداية" data-testid="splash">
-      <div className="splash-grid" aria-hidden="true" />
-      <div className="splash-inner">
-        <div className="splash-teacher" aria-label={`${ownerName}، صاحب المشروع`}>
-          <TeacherArt size={220} />
+    <div className="splash sm-splash" role="dialog" aria-modal="true" aria-label="شاشة البداية" data-testid="splash">
+      <Tatreez className="top" />
+      <div className="sm-splash-in">
+        <div className="sm-splash-art" aria-label={`${ownerName}، صاحب المشروع`}>
+          <span className="ring" aria-hidden="true" />
+          <TeacherArt size={190} />
         </div>
-        <div className="splash-brand">
-          <BrandGlyph height={84} className="splash-glyph" />
-          <Wordmark size="xl" />
-          <span className="splash-product" dir="ltr">SECURE ME</span>
-          <span className="splash-slogan" dir="ltr">Learn. Protect. Stay safe.</span>
-          <span className="splash-ar">رحلة تفاعلية في أمن وحماية المعلومات</span>
-          <span className="splash-progress" aria-hidden="true">
-            <span style={{ animationDuration: `${DURATION}ms` }} />
-          </span>
-        </div>
+        <span className="sm-splash-en" dir="ltr">
+          IBRAHI8M <b>SECURE ME</b>
+        </span>
+        <h1>حارس المعلومات</h1>
+        <p>مهمة تفاعلية في أمن وحماية المعلومات</p>
+        <span className="sm-splash-bar" aria-hidden="true">
+          <span style={{ animationDuration: `${DURATION}ms` }} />
+        </span>
       </div>
-      <button ref={btn} type="button" className="splash-skip" onClick={onDone}>
+      <button ref={btn} type="button" className="splash-skip sm-splash-skip" onClick={onDone}>
         تخطي
       </button>
+      <Tatreez className="bottom" />
     </div>
   );
 }

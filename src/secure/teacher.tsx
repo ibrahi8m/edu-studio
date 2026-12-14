@@ -9,7 +9,7 @@ import { OBJECTIVES, POST_PASS, POST_TEST, PRE_TEST, SKILLS, STATIONS, PICTURE_L
 import { deleteRecord, encodeRecord, importRecord, journeyPercent, stationsDone, useClassRecords, type StudentRecord } from './progress';
 import { Guard, PictureIcon } from './art';
 import { Stars } from './ui';
-import { STATION_ICON, ThingIcon } from './icons';
+import { STATION_COLOR, STATION_ICON, ThingIcon } from './icons';
 
 /* ───────── data ───────── */
 
@@ -534,6 +534,14 @@ export function ReceivePage() {
 
 /* ───────── دليل المعلم ───────── */
 
+const PLAN: { phase: string; min: number; teacher: string; student: string; tool: string }[] = [
+  { phase: 'التهيئة', min: 5, teacher: 'يعرض الغلاف على البروجكتر ويشغّل «هل يُكسر القفل؟» أمام الصف.', student: 'يتوقعون أي القفلين سيصمد ويبررون.', tool: 'الغلاف + التمهيد' },
+  { phase: 'التقويم القبلي', min: 3, teacher: 'يوزّع بطاقات الصور، ويتابع «بوابة الحارس».', student: 'يدخل كل طالب بصورتين ويجيب عن سؤالين.', tool: 'بوابة الحارس' },
+  { phase: 'العرض والاكتشاف', min: 17, teacher: 'يقسّم الصف مجموعات على المحطات 1–4، ويتابع الخريطة الحرارية.', student: 'يشاهدون المشهد، يلعبون، يجيبون سؤال التحدي.', tool: 'المحطات 1–4' },
+  { phase: 'التطبيق', min: 8, teacher: 'يوجّه المحطتين 5 و6 (الجملة → كلمة سر، والصور).', student: 'يصنعون كلمة سر من جملة، ويختارون صورهم.', tool: 'المحطتان 5 و6' },
+  { phase: 'الختام', min: 7, teacher: 'يدير «معركة الصف» على البروجكتر: فريقان وقلعتان.', student: 'يتنافسون بالدور ويناقشون التفسير.', tool: 'معركة الصف' },
+];
+
 export function TeacherGuidePage() {
   const keyRow = (q: (typeof PRE_TEST)[number], i: number) => (
     <li key={q.id}>
@@ -543,62 +551,132 @@ export function TeacherGuidePage() {
   return (
     <div className="page sm-teacher sm-guide" data-testid="page-guide">
       <header className="page-header">
-        <h1>دليل المعلم</h1>
-        <p className="page-subtitle">التكنولوجيا للصف السادس · الوحدة الثانية · الدرس الثالث «أمن وحماية المعلومات» (ص36–43)</p>
-        <button type="button" className="btn sm-no-print" onClick={() => window.print()}>
-          <Printer size={16} aria-hidden="true" /> طباعة الدليل
+        <div>
+          <h1>دليل المعلم</h1>
+          <p className="page-subtitle">التكنولوجيا للصف السادس · الوحدة الثانية · الدرس الثالث «أمن وحماية المعلومات» (ص36–43) · إعداد: إبراهيم سمير الخطيب · إشراف: أ.د. مجدي عقل</p>
+        </div>
+        <button type="button" className="btn btn-primary sm-no-print" onClick={() => window.print()}>
+          <Printer size={16} aria-hidden="true" /> طباعة الدليل (PDF)
         </button>
       </header>
-      <section className="card">
-        <h2 className="card-title">النتاجات</h2>
+
+      <nav className="card sm-guide-toc sm-no-print" aria-label="محتويات الدليل">
+        {['البطاقة الفنية', 'النتاجات', 'خطة الحصة', 'المحطات', 'معركة الصف', 'الجهاز المشترك', 'التقويم', 'مفتاح الإجابات'].map((t, i) => (
+          <a key={t} href={`#g${i}`} onClick={(e) => { e.preventDefault(); document.getElementById(`g${i}`)?.scrollIntoView({ behavior: 'smooth' }); }}>
+            {i + 1}. {t}
+          </a>
+        ))}
+      </nav>
+
+      <section className="card" id="g0">
+        <h2 className="card-title">1. البطاقة الفنية</h2>
+        <dl className="sm-guide-kv">
+          <div><dt>المبحث</dt><dd>التكنولوجيا · الصف السادس الأساسي (المنهاج الفلسطيني)</dd></div>
+          <div><dt>الدرس</dt><dd>أمن وحماية المعلومات · ص36–43</dd></div>
+          <div><dt>الزمن</dt><dd>حصتان (40 دقيقة لكل حصة)</dd></div>
+          <div><dt>النموذج</dt><dd>ADDIE · التعلم بالاكتشاف الموجّه والتلعيب</dd></div>
+          <div><dt>البيئة</dt><dd>جهاز واحد للصف أو أكثر · يعمل دون إنترنت · بروجكتر لمعركة الصف</dd></div>
+          <div><dt>الوسائط</dt><dd>رسوم، حركة، مؤثرات صوتية، قراءة صوتية، ألعاب، QR</dd></div>
+        </dl>
+      </section>
+
+      <section className="card" id="g1">
+        <h2 className="card-title">2. النتاجات</h2>
         <ol>
           {OBJECTIVES.map((o) => (
             <li key={o}>{o}</li>
           ))}
         </ol>
-        <p className="muted sm-small">معيار الإتقان: {POST_PASS} من {POST_TEST.length} في الاختبار البعدي (80%).</p>
+        <p className="muted sm-small">معيار الإتقان: {POST_PASS} من {POST_TEST.length} في التحدي النهائي (80%)، ومن لم يبلغه يعيد المحاولة.</p>
       </section>
-      <section className="card">
-        <h2 className="card-title">خطة حصة (40 دقيقة) على جهاز واحد أو أكثر</h2>
-        <ol>
-          <li>5 دقائق: تمهيد بسؤال الكتاب: أين وردت كلمة المرور في قصة علي بابا؟</li>
-          <li>5 دقائق: يدخل الطلاب بالدور بصور البطاقات، ويحلّون «بوابة الحارس».</li>
-          <li>20 دقيقة: المحطات 1–4 بالدور أو في مجموعات، والمعلم يتابع لوحة الصف.</li>
-          <li>5 دقائق: المحطة 6: كل طالب يختار صوره الخاصة ويغطي الشاشة بيده.</li>
-          <li>5 دقائق: نقاش «رسالة غريبة» مع الصف كله.</li>
+
+      <section className="card" id="g2">
+        <h2 className="card-title">3. خطة الحصة الأولى (40 دقيقة)</h2>
+        <div className="sm-heat-scroll">
+          <table className="sm-plan">
+            <thead>
+              <tr>
+                <th>المرحلة</th>
+                <th>الزمن</th>
+                <th>دور المعلم</th>
+                <th>دور الطالب</th>
+                <th>في البرنامج</th>
+              </tr>
+            </thead>
+            <tbody>
+              {PLAN.map((p) => (
+                <tr key={p.phase}>
+                  <th scope="row">{p.phase}</th>
+                  <td>{p.min} د</td>
+                  <td>{p.teacher}</td>
+                  <td>{p.student}</td>
+                  <td>{p.tool}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+        <p className="muted sm-small">الحصة الثانية: المحطة 7 «رسالة غريبة»، ولعبة «صائد الاحتيال»، وخريطة الدرس، والتحدي النهائي، والشهادة، وركن المبدع.</p>
+      </section>
+
+      <section className="card" id="g3">
+        <h2 className="card-title">4. المحطات السبع</h2>
+        <ol className="sm-guide-stations">
+          {STATIONS.map((s) => (
+            <li key={s.id}>
+              <span className="ic" style={{ '--c': STATION_COLOR[s.id] } as React.CSSProperties}>
+                <ThingIcon id={STATION_ICON[s.id]} size={30} />
+              </span>
+              <div>
+                <b>
+                  {s.n}. {s.title} <small>· {s.page} · وسام «{s.badge}»</small>
+                </b>
+                <p>{s.idea}</p>
+                <p className="muted sm-small">سؤال التحدي: {s.check.text} ← {s.check.options[s.check.answer]}</p>
+              </div>
+            </li>
+          ))}
         </ol>
-        <p className="muted sm-small">الحصة الثانية: المحطات 5 و7، والألعاب، والاختبار البعدي، والشهادة، وركن المبدع.</p>
       </section>
-      <section className="card">
-        <h2 className="card-title">الجهاز المشترك</h2>
+
+      <section className="card" id="g4">
+        <h2 className="card-title">5. معركة الصف (للبروجكتر)</h2>
         <ul>
-          <li>كل طالب يدخل باسمه وصوره، وتقدّمه منفصل عن زملائه.</li>
+          <li>من القائمة: «معركة الصف». اكتب اسمي الفريقين، واختر عدد الأسئلة والوقت.</li>
+          <li>كل سؤال لفريق بالدور. الإجابة الصحيحة تبني طابقًا في قلعة الفريق، والقلعة الأعلى تفوز.</li>
+          <li>للعرض: المفاتيح 1–4 للإجابة، والمسافة للسؤال التالي، و«ملء الشاشة» للبروجكتر.</li>
+          <li>بعد كل سؤال اقرأ التفسير بصوت عالٍ واسأل: «لماذا؟».</li>
+        </ul>
+      </section>
+
+      <section className="card" id="g5">
+        <h2 className="card-title">6. الجهاز المشترك</h2>
+        <ul>
+          <li>كل طالب يدخل باسمه وصورتين، وتقدّمه منفصل عن زملائه.</li>
           <li>اطلب من كل طالب أن يضغط «خروج» قبل أن يعطي الجهاز لزميله.</li>
           <li>إن نسي طالب صوره: «طلاب صفّي» ← «صور جديدة» ← اطبع بطاقته من جديد.</li>
-          <li>كل شيء يعمل دون إنترنت ويُحفظ على هذا الجهاز. من جهاز آخر: «استلام النتائج» بمسح رمز QR.</li>
+          <li>كل شيء يعمل دون إنترنت. من جهاز آخر: «استلام النتائج» بمسح رمز QR من شهادة الطالب.</li>
         </ul>
       </section>
-      <section className="card">
-        <h2 className="card-title">أنشطة صفية بلا أجهزة</h2>
+
+      <section className="card" id="g6">
+        <h2 className="card-title">7. التقويم</h2>
         <ul>
-          <li>بطاقات «أعرفه / أملكه / فيّ»: يرفع الطلاب البطاقة المناسبة لكل وسيلة تحقق.</li>
-          <li>مصنع الجمل: كل مجموعة تحوّل جملة إلى كلمة مرور، والمجموعات الأخرى تحاول تخمينها.</li>
-          <li>لعب أدوار «رسالة غريبة»: طالب يرسل، وطالب يقرر التصرف الآمن.</li>
+          <li><b>قبلي:</b> «بوابة الحارس» (سؤالان) لمعرفة ما يعرفه الطالب.</li>
+          <li><b>تكويني:</b> سؤال تحدٍّ في كل محطة مع تلميح عند الخطأ، والنجوم (0–3) تظهر في الخريطة الحرارية.</li>
+          <li><b>ختامي:</b> «التحدي النهائي» ({POST_TEST.length} أسئلة)، والإتقان {POST_PASS}+، مع إعادة المحاولة.</li>
+          <li><b>أداء:</b> ركن المبدع: نصيحة أمان تتحول إلى ملصق توعوي.</li>
         </ul>
       </section>
-      <section className="card">
-        <h2 className="card-title">مفتاح الإجابات: بوابة الحارس (قبلي)</h2>
+
+      <section className="card" id="g7">
+        <h2 className="card-title">8. مفتاح الإجابات</h2>
+        <h3 className="sm-h3">بوابة الحارس (قبلي)</h3>
         <ol className="sm-keys">{PRE_TEST.map(keyRow)}</ol>
-      </section>
-      <section className="card">
-        <h2 className="card-title">مفتاح الإجابات: «احمِ نفسك» (بعدي)</h2>
+        <h3 className="sm-h3">التحدي النهائي (بعدي)</h3>
         <ol className="sm-keys">{POST_TEST.map(keyRow)}</ol>
-      </section>
-      <section className="card">
-        <h2 className="card-title">مفتاح أسئلة المحطات</h2>
-        <ol className="sm-keys">
-          {STATIONS.map((s) => ({ ...s.check, text: `(${s.n}) ${s.check.text}` })).map(keyRow)}
-        </ol>
+        <h3 className="sm-h3">أسئلة المحطات</h3>
+        <ol className="sm-keys">{STATIONS.map((s) => ({ ...s.check, text: `(${s.n}) ${s.check.text}` })).map(keyRow)}</ol>
       </section>
     </div>
   );

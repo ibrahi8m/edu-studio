@@ -7,6 +7,8 @@ import { FACTOR_ITEMS, PASSWORD_ROUND, POST_PASS, POST_TEST, STATIONS } from './
 import { encodeRecord, totalStars, updateMine, useMyRecord } from './progress';
 import { Guard, Seal } from './art';
 import { KeysGame } from './games';
+import { ScamHunter, SCAM_TOTAL } from './ScamHunter';
+import { PasswordRace, SpeedSort } from './Arcade';
 import { STATION_ICON, ThingIcon } from './icons';
 import { confetti, play, say } from './fx';
 import { PageNav } from './Mission';
@@ -14,33 +16,50 @@ import { PRODUCT } from './brand';
 
 /* ───────── ساحة الألعاب ───────── */
 
+type GameId = 'weak' | 'factors' | 'scam' | 'speed' | 'race';
+const GAMES: { id: GameId; icon: string; title: string; sub: string; c: string }[] = [
+  { id: 'scam', icon: 'chat', title: 'صائد الاحتيال', sub: 'اكشف 5 علامات خطر في كل رسالة مزيفة', c: '#c8323c' },
+  { id: 'weak', icon: 'lock', title: 'اصطد الكلمة الضعيفة', sub: '3 قلوب. لا تدع الضعيفة تمر!', c: '#13457a' },
+  { id: 'speed', icon: 'chest', title: 'سرّ أم لا؟', sub: '30 ثانية: صنّف أسرع ما تستطيع', c: '#b07d12' },
+  { id: 'race', icon: 'gear', title: 'سباق كلمة السر', sub: '3 كلمات سر قوية في 90 ثانية', c: '#0e7c86' },
+  { id: 'factors', icon: 'keys', title: 'سلال المفاتيح', sub: 'أعرفه؟ أملكه؟ فيّ؟', c: '#1e7b4f' },
+];
+
 export function GamesPage() {
   const r = useMyRecord();
-  const [game, setGame] = useState<'weak' | 'factors' | null>(null);
+  const [game, setGame] = useState<GameId | null>(null);
   if (!r?.pre) return <Navigate to="/learn/pre" replace />;
+  const best = (id: GameId) => {
+    const v = r.games[id];
+    if (v == null) return null;
+    if (id === 'factors') return `${v} من ${FACTOR_ITEMS.length}`;
+    if (id === 'scam') return `${v} من ${SCAM_TOTAL}`;
+    if (id === 'race') return `${v} من 3`;
+    return String(v);
+  };
+  const save = (id: GameId, v: number) => updateMine((rec) => (rec.games[id] = Math.max(rec.games[id] ?? 0, v)));
+  const back = (
+    <button type="button" className="sm-btn-soft sm-center" onClick={() => setGame(null)} data-testid="games-back">
+      عالم الألعاب
+    </button>
+  );
   return (
-    <div className="sm-station" style={{ '--c': '#ff7a6b' } as React.CSSProperties} data-testid="page-games">
-      <div className="sm-gate-hero">
-        <ThingIcon id="game" size={84} />
-        <div className="sm-bubble">
-          <b>ساحة الألعاب</b>
-          <span>اختر لعبة واجمع النقاط!</span>
-        </div>
-      </div>
+    <div className="sm-lesson" data-testid="page-games">
+      <header className="sm-pagehead">
+        <span className="sm-kicker">العب وتعلّم</span>
+        <h1>عالم الألعاب</h1>
+        <p>{GAMES.length} ألعاب. كل لعبة تزيد نقاطك في حقيبة الإنجازات.</p>
+      </header>
       {!game && (
         <div className="sm-arcade">
-          <button type="button" className="sm-arcade-card c1" onClick={() => { play('pop'); setGame('weak'); }} data-testid="game-weak">
-            <ThingIcon id="lock" size={70} />
-            <b>اصطد الكلمة الضعيفة</b>
-            <span>3 قلوب. لا تدع الضعيفة تمر!</span>
-            {r.games.weak != null && <em>أفضل نتيجة: {r.games.weak}</em>}
-          </button>
-          <button type="button" className="sm-arcade-card c2" onClick={() => { play('pop'); setGame('factors'); }} data-testid="game-factors">
-            <ThingIcon id="keys" size={70} />
-            <b>سلال المفاتيح</b>
-            <span>أعرفه؟ أملكه؟ فيّ؟</span>
-            {r.games.factors != null && <em>أفضل نتيجة: {r.games.factors} من {FACTOR_ITEMS.length}</em>}
-          </button>
+          {GAMES.map((g, k) => (
+            <button key={g.id} type="button" className="sm-arcade-card" style={{ '--c': g.c, animationDelay: `${k * 60}ms` } as React.CSSProperties} onClick={() => { play('pop'); setGame(g.id); }} data-testid={`game-${g.id}`}>
+              <ThingIcon id={g.icon} size={64} />
+              <b>{g.title}</b>
+              <span>{g.sub}</span>
+              {best(g.id) && <em>أفضل نتيجة: {best(g.id)}</em>}
+            </button>
+          ))}
         </div>
       )}
       {game === 'weak' && <WeakGame onExit={() => setGame(null)} />}
@@ -48,8 +67,7 @@ export function GamesPage() {
         <section className="sm-play" data-testid="factors-game">
           <KeysGame
             onFinish={(score) => {
-              const right = Math.round(score * FACTOR_ITEMS.length);
-              updateMine((rec) => (rec.games.factors = Math.max(rec.games.factors ?? 0, right)));
+              save('factors', Math.round(score * FACTOR_ITEMS.length));
               play('win');
               confetti(100);
               setGame(null);
@@ -57,6 +75,26 @@ export function GamesPage() {
           />
         </section>
       )}
+      {game === 'scam' && (
+        <section className="sm-play">
+          <ScamHunter onFinish={(found) => { save('scam', found); setGame(null); }} />
+        </section>
+      )}
+      {game === 'speed' && (
+        <section className="sm-play">
+          <SpeedSort onFinish={(n) => save('speed', n)} />
+          {back}
+        </section>
+      )}
+      {game === 'race' && (
+        <section className="sm-play">
+          <PasswordRace onFinish={(n) => save('race', n)} />
+          {back}
+        </section>
+      )}
+      <Link to="/learn" className="sm-btn-soft sm-center">
+        مقر المهمة
+      </Link>
     </div>
   );
 }
@@ -158,7 +196,7 @@ function Certificate({ r, passed, qr, code, copied, setCopied, name }: { r: NonN
     if (!passed) return;
     confetti(200);
     play('win');
-    say('مبروك! لقد حصلت على شهادتك.');
+    say('مبروك! لقد حصلت على شهادتك.', 'certificate');
   }, [passed]);
   if (!r.post) return null;
   const date = new Date(r.post.at).toLocaleDateString('ar-PS-u-nu-latn', { year: 'numeric', month: 'long', day: 'numeric' });

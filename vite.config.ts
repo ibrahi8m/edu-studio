@@ -66,7 +66,7 @@ export default defineConfig({
       },
       workbox: {
         // Every file the app needs is precached at install time — nothing is fetched later.
-        globPatterns: ['**/*.{js,css,html,woff2,webp,png,svg,ico,json,webmanifest}'],
+        globPatterns: ['**/*.{js,css,html,woff2,webp,png,svg,ico,json,webmanifest,mp3}'],
         navigateFallback: 'index.html',
         // 1.5.2: the download page (published next to the app) must open as itself, not as the app
         navigateFallbackDenylist: [/\/downloads(\/|$)/],

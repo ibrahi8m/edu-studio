@@ -9,6 +9,8 @@ import {
   UserRound,
   UsersRound,
   KeyRound,
+  Mic,
+  Swords,
   type LucideIcon,
 } from 'lucide-react';
 import { useAuth } from '../auth/session';
@@ -33,6 +35,8 @@ export const NAV: NavItem[] = [
   { path: '/class', label: 'طلاب صفّي', short: 'الطلاب', icon: UsersRound, group: 'main', phase: 0, mobilePrimary: true },
   { path: '/receive', label: 'استلام النتائج', short: 'الاستلام', icon: ScanLine, group: 'main', phase: 0, mobilePrimary: true },
   { path: '/learn', label: 'معاينة رحلة الطالب', short: 'الرحلة', icon: MonitorPlay, group: 'delivery', phase: 0, mobilePrimary: true },
+  { path: '/battle', label: 'معركة الصف (للعرض)', short: 'المعركة', icon: Swords, group: 'delivery', phase: 0 },
+  { path: '/voices', label: 'الأصوات', short: 'الأصوات', icon: Mic, group: 'delivery', phase: 0 },
   { path: '/guide', label: 'دليل المعلم', short: 'الدليل', icon: BookOpen, group: 'delivery', phase: 0 },
   { path: '/ai-studio', label: 'IBRAHI8M AI Design Studio', short: 'AI Studio', icon: Sparkles, group: 'delivery', phase: 9 },
   { path: '/users', label: 'المستخدمون والصلاحيات', short: 'المستخدمون', icon: ShieldCheck, group: 'management', phase: 9 },
