@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { TEST_ADMIN } from './auth-setup';
+import { POST_TEST, PRE_TEST, STATIONS as STATION_DATA, type Question } from '../../src/secure/content';
 
 /**
  * IBRAHI8M SECURE ME — the whole story, in the browser, on every screen size of the config:
@@ -7,8 +8,34 @@ import { TEST_ADMIN } from './auth-setup';
  * and the teacher sees the results (also from another device, by QR code text).
  */
 
-const PRE = [1, 1];
-const POST = [1, 0, 1, 0, 1];
+/**
+ * Questions and options come in a new order every visit, so the tests read the question on screen
+ * and pick the option by its text. `right = false` picks a wrong option.
+ */
+async function answerShown(page: Page, bank: Question[], right = true) {
+  const card = page.getByTestId('question');
+  await expect(card).toBeVisible();
+  const text = await card.locator('.sm-q-text').innerText();
+  const q = bank.find((x) => x.text.trim() === text.trim());
+  if (!q) throw new Error(`question not found: ${text}`);
+  const want = right ? q.options[q.answer] : q.options.find((_, i) => i !== q.answer)!;
+  const opts = card.locator('[data-testid^="option-"]');
+  const n = await opts.count();
+  for (let i = 0; i < n; i++) {
+    const o = opts.nth(i);
+    if ((await o.innerText()).includes(want) && !(right && want !== q.options[q.answer])) {
+      await o.click();
+      return;
+    }
+  }
+  throw new Error(`option not found: ${want}`);
+}
+async function answerAll(page: Page, bank: Question[]) {
+  for (let k = 0; k < bank.length; k++) {
+    await expect(page.getByTestId('question')).toContainText(`سؤال ${k + 1} من`);
+    await answerShown(page, bank);
+  }
+}
 const STATIONS = ['secrets', 'identity', 'keys', 'alibaba', 'factory', 'pictures', 'message'];
 
 async function addStudents(page: Page, names: string[]) {
@@ -46,10 +73,7 @@ async function teacherLogin(page: Page) {
 
 async function doPre(page: Page) {
   await page.goto('./#/learn/pre');
-  for (const [k, a] of PRE.entries()) {
-    await expect(page.getByTestId('question')).toContainText(`سؤال ${k + 1} من`);
-    await page.getByTestId(`option-${a}`).click();
-  }
+  await answerAll(page, PRE_TEST);
   await expect(page.getByTestId('pre-result')).toBeVisible();
 }
 
@@ -196,7 +220,7 @@ test('journey: two-question gate, a real station game with a hint, stars on the 
   await studentLogin(page, 'سارة أحمد', pics['سارة أحمد']);
   await page.getByTestId('journey-next').click();
   await expect(page.getByTestId('page-pre')).toBeVisible();
-  for (const a of PRE) await page.getByTestId(`option-${a}`).click();
+  await answerAll(page, PRE_TEST);
   await expect(page.getByTestId('pre-result')).toContainText('انفتحت البوابة');
   // the mission path: goals, then the hook, then the first station
   await page.getByTestId('go-goals').click();
@@ -217,9 +241,10 @@ test('journey: two-question gate, a real station game with a hint, stars on the 
     await page.waitForTimeout(1400);
   }
   await expect(page.getByTestId('station-check')).toBeVisible();
-  await page.getByTestId('option-0').click(); // wrong first
+  const checks = STATION_DATA.map((x) => x.check);
+  await answerShown(page, checks, false); // wrong first
   await expect(page.getByTestId('hint')).toBeVisible();
-  await page.getByTestId('option-1').click();
+  await answerShown(page, checks);
   await expect(page.getByTestId('explain')).toBeVisible();
   await page.getByTestId('next-question').click();
   await expect(page.getByTestId('station-reward')).toBeVisible();
@@ -281,7 +306,7 @@ test('full journey to the certificate; the teacher sees it on the heat map and r
   await expect(page.getByTestId('game-over')).toBeVisible();
   await page.goto('./#/learn');
   await page.getByTestId('step-post').click();
-  for (const a of POST) await page.getByTestId(`option-${a}`).click();
+  await answerAll(page, POST_TEST);
   await expect(page.getByTestId('post-score')).toHaveText('5 من 5');
   await page.getByTestId('go-certificate').click();
   await expect(page.getByTestId('certificate')).toContainText('سلمى حسن');

@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link, Navigate } from 'react-router-dom';
 import { Award, Check, Play, RotateCcw, X } from 'lucide-react';
-import { POST_PASS, POST_TEST, PRE_TEST, STATIONS, type Question } from './content';
+import { POST_PASS, POST_TEST, PRE_TEST, STATIONS, shuffleOptions, shuffled, type Question } from './content';
 import { allStationsDone, updateMine, useMyRecord } from './progress';
 import { Guard, TeacherArt } from './art';
 import { QuestionCard, Speak } from './ui';
@@ -10,17 +10,35 @@ import { ThingIcon } from './icons';
 import { confetti, play, praise, say } from './fx';
 import { PageNav } from './Mission';
 
+/**
+ * Runs a test with the questions and their options in a new random order each time.
+ * Answers are stored against the original question and option, so scoring and the teacher's view never change.
+ */
 function useRunner(questions: Question[], onFinish: (answers: (number | null)[]) => void) {
+  const deal = () => shuffled(questions.map((_, i) => i)).map((qi) => ({ qi, ...shuffleOptions(questions[qi]) }));
+  const [plan, setPlan] = useState(deal);
   const [i, setI] = useState(0);
   const [answers, setAnswers] = useState<(number | null)[]>(() => questions.map(() => null));
   const answer = (choice: number) => {
+    const step = plan[i];
     const n = [...answers];
-    n[i] = choice;
+    n[step.qi] = step.from[choice];
     setAnswers(n);
     if (i + 1 >= questions.length) onFinish(n);
     setI(i + 1);
   };
-  return { i, answers, answer, done: i >= questions.length, reset: () => { setI(0); setAnswers(questions.map(() => null)); } };
+  return {
+    i,
+    q: plan[i]?.q,
+    answers,
+    answer,
+    done: i >= questions.length,
+    reset: () => {
+      setPlan(deal());
+      setI(0);
+      setAnswers(questions.map(() => null));
+    },
+  };
 }
 
 /* ───────── «بوابة الحارس»: two quick questions, then the gate opens ───────── */
@@ -57,7 +75,7 @@ export function PreTestPage() {
         <Speak text={VOICE_BY_ID['pre-intro'].text} id="pre-intro" label="استمع إلى المعلم" />
       </div>
       <section className="sm-play">
-        <QuestionCard key={PRE_TEST[run.i].id} q={PRE_TEST[run.i]} n={run.i + 1} total={PRE_TEST.length} mode="test" onDone={(c) => run.answer(c)} />
+        <QuestionCard key={run.q.id} q={run.q} n={run.i + 1} total={PRE_TEST.length} mode="test" onDone={(c) => run.answer(c)} />
       </section>
     </div>
   );
@@ -121,7 +139,7 @@ export function PostTestPage() {
         ))}
       </div>
       <section className="sm-play">
-        <QuestionCard key={POST_TEST[run.i].id} q={POST_TEST[run.i]} n={run.i + 1} total={POST_TEST.length} mode="test" onDone={(c) => run.answer(c)} />
+        <QuestionCard key={run.q.id + run.i} q={run.q} n={run.i + 1} total={POST_TEST.length} mode="test" onDone={(c) => run.answer(c)} />
       </section>
     </div>
   );

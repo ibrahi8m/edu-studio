@@ -283,3 +283,20 @@ export const PICTURES = [
 export type PictureId = (typeof PICTURES)[number]['id'];
 export const PICTURE_LABEL = Object.fromEntries(PICTURES.map((p) => [p.id, p.label])) as Record<PictureId, string>;
 export const PICTURE_COUNT = 2;
+
+/* ───────── every visit looks different: shuffled questions and options ───────── */
+
+export function shuffled<T>(xs: readonly T[]): T[] {
+  const a = [...xs];
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+/** A question with its options in a new order; `from[k]` is the original index of shown option k. */
+export function shuffleOptions(q: Question): { q: Question; from: number[] } {
+  const from = shuffled(q.options.map((_, i) => i));
+  return { q: { ...q, options: from.map((i) => q.options[i]), answer: from.indexOf(q.answer) }, from };
+}

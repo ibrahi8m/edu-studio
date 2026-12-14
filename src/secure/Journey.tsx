@@ -1,4 +1,4 @@
-import { Link, Outlet, useLocation, useNavigate } from 'react-router-dom';
+import { Link, Outlet, useNavigate } from 'react-router-dom';
 import { Briefcase, Check, Lock, LogOut, Mic, MicOff, Music, Play, Sparkles, Star, Volume2, VolumeX, Wind } from 'lucide-react';
 import { signOut, useAuth } from '../auth/session';
 import { useSettings } from '../app/SettingsContext';
@@ -12,6 +12,7 @@ import * as local from '../auth/local';
 import { ThingIcon } from './icons';
 import { FontToggle } from './ui';
 import { play, setSound, setVoice, useSoundOn, useVoiceOn } from './fx';
+import { PageFx } from './PageFx';
 import { STEPS, StepBar, levelOf, nextStep, stepDone, stepOpen, useLevelUp } from './Mission';
 
 /* ───────── frame: top bar, mission path, page turns ───────── */
@@ -19,7 +20,6 @@ import { STEPS, StepBar, levelOf, nextStep, stepDone, stepOpen, useLevelUp } fro
 export function SecureLayout() {
   const { user } = useAuth();
   const navigate = useNavigate();
-  const { pathname } = useLocation();
   const r = useMyRecord();
   const sound = useSoundOn();
   const voice = useVoiceOn();
@@ -102,9 +102,9 @@ export function SecureLayout() {
       <Tatreez />
       <StepBar />
       <main className="sm-stage" id="main" tabIndex={-1}>
-        <div key={pathname} className="sm-turn">
+        <PageFx curtain={(p) => STEPS.some((s) => p === s.to) || p === '/learn'}>
           <Outlet />
-        </div>
+        </PageFx>
       </main>
     </div>
   );

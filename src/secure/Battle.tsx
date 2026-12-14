@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowRight, Crown, Maximize2, Play, RotateCcw, Timer } from 'lucide-react';
-import { POST_TEST, PRE_TEST, STATIONS, TIP_STATEMENTS } from './content';
+import { POST_TEST, PRE_TEST, STATIONS, TIP_STATEMENTS, shuffled } from './content';
 import { Tatreez, TeacherArt } from './art';
 import { confetti, play } from './fx';
 
@@ -21,7 +21,10 @@ function bank(): BQ[] {
     ...STATIONS.map((s) => ({ text: s.check.text, options: s.check.options, answer: s.check.answer, explain: s.check.explain })),
     ...TIP_STATEMENTS.map((t) => ({ text: `صح أم خطأ: ${t.text}`, options: ['صح', 'خطأ'], answer: t.ok ? 0 : 1, explain: t.why })),
   ];
-  return qs.sort(() => Math.random() - 0.5);
+  return shuffled(qs).map((q) => {
+    const from = shuffled(q.options.map((_, i) => i));
+    return { ...q, options: from.map((i) => q.options[i]), answer: from.indexOf(q.answer) };
+  });
 }
 
 const TEAM_COLORS = ['#1e7b4f', '#c8323c'];

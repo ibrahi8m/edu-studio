@@ -191,3 +191,16 @@ describe('SECURE ME: progress and moving results by QR', () => {
     expect(() => progress.importRecord(code, 'qr')).toThrow('للمعلم');
   });
 });
+
+describe('shuffled questions', () => {
+  it('keeps the right answer pointing at the same option text, whatever the order', () => {
+    for (const q of [...content.PRE_TEST, ...content.POST_TEST, ...content.STATIONS.map((s) => s.check)]) {
+      for (let k = 0; k < 20; k++) {
+        const { q: s, from } = content.shuffleOptions(q);
+        expect(s.options[s.answer]).toBe(q.options[q.answer]);
+        expect(from.map((i) => q.options[i])).toEqual(s.options);
+        expect([...s.options].sort()).toEqual([...q.options].sort());
+      }
+    }
+  });
+});

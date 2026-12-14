@@ -9,6 +9,7 @@ import { useAuth } from '../auth/session';
 import { PORTAL_LABEL, ROLE_LABEL } from '../auth/types';
 import { applyPendingUpdate, dismissUpdate, useOnline, useRuntime } from '../app/runtime';
 import { useSettings } from '../app/SettingsContext';
+import { PageFx } from '../secure/PageFx';
 
 const GROUPS: NavGroup[] = ['main', 'authoring', 'delivery', 'management'];
 
@@ -176,7 +177,9 @@ export function AppShell() {
             دون اتصال بالإنترنت — التطبيق يعمل بالكامل من جهازك.
           </div>
         )}
-        <Outlet />
+        <PageFx>
+          <Outlet />
+        </PageFx>
       </main>
       <BottomNav />
       <UpdateToast />

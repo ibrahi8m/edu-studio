@@ -1,7 +1,7 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Link, Navigate, useNavigate, useParams } from 'react-router-dom';
 import { Map, Play, RotateCcw } from 'lucide-react';
-import { STATIONS, STATION_BY_ID, type StationId } from './content';
+import { STATIONS, STATION_BY_ID, shuffleOptions, type StationId } from './content';
 import { updateMine, useMyRecord } from './progress';
 import { Guard, StationArt } from './art';
 import { QuestionCard, Speak, Stars } from './ui';
@@ -37,6 +37,7 @@ function StationPage() {
   const [line, setLine] = useState(0);
   const [gameScore, setGameScore] = useState(0);
   const [stars, setStars] = useState(0);
+  const check = useMemo(() => (st ? shuffleOptions(st.check).q : null)!, [st]);
   useEffect(() => {
     if (phase === 'reward') {
       play('win');
@@ -135,7 +136,7 @@ function StationPage() {
 
       {phase === 'check' && (
         <section className="sm-play" data-testid="station-check">
-          <QuestionCard q={st.check} n={1} total={1} mode="practice" onDone={(_c, first) => finish(first)} />
+          <QuestionCard q={check} n={1} total={1} mode="practice" onDone={(_c, first) => finish(first)} />
         </section>
       )}
 

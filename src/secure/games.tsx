@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useAuth } from '../auth/session';
 import * as local from '../auth/local';
-import { CHAT_MESSAGES, ELEMENT_LABEL, FACTOR_ITEMS, IDENTITY_SCENES, SECRET_CARDS, TIP_STATEMENTS, passwordChecks, sentenceToPassword, strengthOf, type Element, type Factor, type PictureId } from './content';
+import { shuffled, CHAT_MESSAGES, ELEMENT_LABEL, FACTOR_ITEMS, IDENTITY_SCENES, SECRET_CARDS, TIP_STATEMENTS, passwordChecks, sentenceToPassword, strengthOf, type Element, type Factor, type PictureId } from './content';
 import { ThingIcon } from './icons';
 import { Guard } from './art';
 import { PicturePad } from './ui';
@@ -115,7 +115,8 @@ export function GateGame({ onFinish }: GameProps) {
   const [wrong, setWrong] = useState('');
   const [mistakes, setMistakes] = useState(0);
   const [open, setOpen] = useState(false);
-  const scene = IDENTITY_SCENES[si];
+  const scenes = useMemo(() => shuffled(IDENTITY_SCENES), []);
+  const scene = scenes[si];
   const tiles = useMemo(() => shuffle(scene.steps), [scene]);
   const order: Element[] = ['id', 'auth', 'perm'];
   const tap = async (el: Element, text: string) => {
@@ -129,7 +130,7 @@ export function GateGame({ onFinish }: GameProps) {
         setOpen(true);
         play('win');
         await wait(1400);
-        if (si + 1 < IDENTITY_SCENES.length) {
+        if (si + 1 < scenes.length) {
           setSi(si + 1);
           setSlot(0);
           setOpen(false);
@@ -293,6 +294,7 @@ export function CaveGame({ onFinish }: GameProps) {
 
 export function FactoryGame({ onFinish }: GameProps) {
   const words = 'My brother was born at Nablus Hospital at 6:30pm'.split(' ');
+  const tips = useMemo(() => shuffled(TIP_STATEMENTS), []);
   const [fed, setFed] = useState(0);
   const [phase, setPhase] = useState<'machine' | 'tips'>('machine');
   const [ti, setTi] = useState(0);
@@ -311,7 +313,7 @@ export function FactoryGame({ onFinish }: GameProps) {
   };
   const tip = async (ans: boolean) => {
     if (flip !== null) return;
-    const t = TIP_STATEMENTS[ti];
+    const t = tips[ti];
     const ok = ans === t.ok;
     play(ok ? 'right' : 'wrong');
     setFlip(ok);
@@ -319,14 +321,14 @@ export function FactoryGame({ onFinish }: GameProps) {
     setTipRes(r);
     await wait(1300);
     setFlip(null);
-    if (ti + 1 >= TIP_STATEMENTS.length) onFinish(r.filter(Boolean).length / TIP_STATEMENTS.length);
+    if (ti + 1 >= tips.length) onFinish(r.filter(Boolean).length / tips.length);
     else setTi(ti + 1);
   };
   if (phase === 'tips') {
-    const t = TIP_STATEMENTS[ti];
+    const t = tips[ti];
     return (
       <div className="sm-game" data-testid="act-factory">
-        <Dots n={ti} of={TIP_STATEMENTS.length} results={tipRes} />
+        <Dots n={ti} of={tips.length} results={tipRes} />
         <h3 className="sm-game-title">صح أم خطأ؟</h3>
         <div className={`sm-flip ${flip === null ? '' : 'is-flipped'} ${flip === false ? 'is-wrong' : ''}`} data-testid="tip-item">
           <div className="front">{t.text}</div>
@@ -437,7 +439,8 @@ export function ChatGame({ onFinish }: GameProps) {
   const [typing, setTyping] = useState(true);
   const [answer, setAnswer] = useState<{ k: number; ok: boolean } | null>(null);
   const [results, setResults] = useState<boolean[]>([]);
-  const m = CHAT_MESSAGES[i];
+  const msgs = useMemo(() => shuffled(CHAT_MESSAGES).map((x) => ({ ...x, options: shuffled(x.options) })), []);
+  const m = msgs[i];
   useEffect(() => {
     setTyping(true);
     setAnswer(null);
@@ -456,12 +459,12 @@ export function ChatGame({ onFinish }: GameProps) {
     const r = [...results, answer === null];
     setResults(r);
     await wait(1600);
-    if (i + 1 >= CHAT_MESSAGES.length) onFinish(r.filter(Boolean).length / CHAT_MESSAGES.length);
+    if (i + 1 >= msgs.length) onFinish(r.filter(Boolean).length / msgs.length);
     else setI(i + 1);
   };
   return (
     <div className="sm-game" data-testid="act-message">
-      <Dots n={i} of={CHAT_MESSAGES.length} results={results} />
+      <Dots n={i} of={msgs.length} results={results} />
       <div className="sm-phone">
         <div className="sm-phone-top">
           <span className="sm-avatar">?</span>
