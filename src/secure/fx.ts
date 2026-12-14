@@ -208,18 +208,35 @@ function arabicVoice(): SpeechSynthesisVoice | null {
 }
 export const hasArabicVoice = () => !!arabicVoice();
 
-function speakTTS(text: string) {
+/* who is talking now: a line id (or 'tts') while a clip or the device voice is reading */
+let talking: string | null = null;
+const tsubs = new Set<() => void>();
+function setTalking(v: string | null) {
+  if (talking === v) return;
+  talking = v;
+  tsubs.forEach((l) => l());
+}
+/** The line being read right now (null when quiet). */
+export const useTalking = () => useSyncExternalStore((l) => (tsubs.add(l), () => tsubs.delete(l)), () => talking, () => talking);
+
+function speakTTS(text: string, key: string) {
   const v = arabicVoice();
-  if (!v) return;
+  if (!v) return setTalking(null);
   try {
     const u = new SpeechSynthesisUtterance(text);
     u.voice = v;
     u.lang = v.lang;
     u.rate = getPrefs().voiceRate;
+    const done = () => {
+      if (talking === key) setTalking(null);
+    };
+    u.onend = done;
+    u.onerror = done;
     speechSynthesis.cancel();
+    setTalking(key);
     speechSynthesis.speak(u);
   } catch {
-    /* ignore */
+    setTalking(null);
   }
 }
 
@@ -231,6 +248,7 @@ export function hush() {
   current?.pause();
   current = null;
   if (typeof speechSynthesis !== 'undefined') speechSynthesis.cancel();
+  setTalking(null);
 }
 
 /**
@@ -240,19 +258,24 @@ export function hush() {
 export function say(text: string, id?: string, force = false) {
   if ((!force && (!voiceOn || !on)) || typeof window === 'undefined') return;
   hush();
+  const key = id ?? text;
   if (id && !missing.has(id) && typeof Audio !== 'undefined') {
     const a = new Audio(voiceUrl(id));
     current = a;
+    setTalking(key);
     const fallback = () => {
       if (missing.has(id)) return;
       missing.add(id);
-      if (current === a) speakTTS(speechFor(text, id));
+      if (current === a) speakTTS(speechFor(text, id), key);
     };
     a.addEventListener('error', fallback, { once: true });
+    a.addEventListener('ended', () => {
+      if (current === a) setTalking(null);
+    });
     a.play().catch(fallback);
     return;
   }
-  speakTTS(speechFor(text, id));
+  speakTTS(speechFor(text, id), key);
 }
 
 

@@ -3,24 +3,15 @@ import { Check, Lightbulb, RotateCcw, Type, Volume2, VolumeX, X } from 'lucide-r
 import { useSettings } from '../app/SettingsContext';
 import { PICTURE_COUNT, PICTURES, type PictureId, type Question } from './content';
 import { PictureIcon } from './art';
-import { hush, play, praise, say } from './fx';
+import { hush, play, praise, say, useTalking } from './fx';
 
 /* ───────── read aloud (the device's Arabic voice, if it has one) ───────── */
 
 
 export function Speak({ text, id, label = 'استمع' }: { text: string; id?: string; label?: string }) {
-  const [on, setOn] = useState(false);
+  const on = useTalking() === (id ?? text);
   useEffect(() => () => hush(), []);
-  const toggle = () => {
-    if (on) {
-      hush();
-      setOn(false);
-      return;
-    }
-    say(text, id, true);
-    setOn(true);
-    window.setTimeout(() => setOn(false), Math.min(12000, 1500 + text.length * 90));
-  };
+  const toggle = () => (on ? hush() : say(text, id, true));
   return (
     <span className="sm-speak">
       <button type="button" className="sm-round sm-speak-btn" onClick={toggle} aria-pressed={on} aria-label={on ? 'إيقاف القراءة' : label} title={label} data-testid="speak">

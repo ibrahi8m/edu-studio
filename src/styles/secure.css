@@ -1187,7 +1187,7 @@ a.sm-more-card:hover { transform: translateY(-3px); }
 .sm-intro-rain { position: absolute; inset: 0; pointer-events: none; }
 .sm-intro-rain span { position: absolute; top: -30px; color: rgba(127, 216, 227, 0.3); font: 600 14px ui-monospace, monospace; animation: sm-bitfall linear infinite; }
 .sm-intro-gate { position: static; display: flex; flex-direction: column; align-items: center; gap: 18px; }
-.sm-intro-gate button { display: flex; align-items: center; gap: 12px; padding: 18px 44px; border-radius: 999px; border: 2px solid #16b8c9; background: rgba(22, 184, 201, 0.1); color: #fff; font: 800 1.5rem inherit; font-family: inherit; cursor: pointer; animation: sm-breath 2s ease-in-out infinite; }
+.sm-intro-gate button:not(.sm-intro-skip) { display: flex; align-items: center; gap: 12px; padding: 18px 44px; border-radius: 999px; border: 2px solid #16b8c9; background: rgba(22, 184, 201, 0.1); color: #fff; font: 800 1.5rem inherit; font-family: inherit; cursor: pointer; animation: sm-breath 2s ease-in-out infinite; }
 @keyframes sm-breath { 0%, 100% { box-shadow: 0 0 0 0 rgba(22, 184, 201, 0.5); } 50% { box-shadow: 0 0 0 18px rgba(22, 184, 201, 0); } }
 .sm-intro-gate small { color: #7f93ad; }
 .sm-intro-core { position: absolute; width: min(70vw, 300px); aspect-ratio: 1; top: 50%; left: 50%; transform: translate(-50%, -58%); transition: opacity 0.6s, transform 0.8s; }
@@ -1244,3 +1244,9 @@ a.sm-more-card:hover { transform: translateY(-3px); }
 /* phone: the floating icons around the HQ photo covered the card number */
 @media (max-width: 760px) { .sm-hq-art .sm-orbit { display: none; } }
 .sm-splash-skip { position: fixed !important; top: max(18px, env(safe-area-inset-top)) !important; bottom: auto !important; z-index: 3; }
+.sm-cover-chip { white-space: nowrap; }
+.sm-cover-chip.is-on { background: #c8323c; color: #fff; border-color: transparent; animation: sm-breath 1.6s ease-in-out infinite; }
+@media (max-width: 480px) {
+  .sm-cover-tools { flex-wrap: wrap; justify-content: center; gap: 6px; }
+  .sm-cover-chip { height: 34px; padding: 0 11px; font-size: 0.8rem; }
+}
