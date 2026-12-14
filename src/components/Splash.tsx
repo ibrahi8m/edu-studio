@@ -28,8 +28,8 @@ export function Splash({ onDone, ownerName }: { onDone: () => void; ownerName: s
           <BrandGlyph height={84} className="splash-glyph" />
           <Wordmark size="xl" />
           <span className="splash-product" dir="ltr">SECURE ME</span>
-          <span className="splash-slogan" dir="ltr">Create. Teach. Inspire.</span>
-          <span className="splash-ar">استوديو تصميم المحتوى التعليمي الرقمي</span>
+          <span className="splash-slogan" dir="ltr">Learn. Protect. Stay safe.</span>
+          <span className="splash-ar">رحلة تفاعلية في أمن وحماية المعلومات</span>
           <span className="splash-progress" aria-hidden="true">
             <span style={{ animationDuration: `${DURATION}ms` }} />
           </span>
