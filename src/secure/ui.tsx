@@ -3,6 +3,7 @@ import { Check, Lightbulb, RotateCcw, Type, Volume2, VolumeX, X } from 'lucide-r
 import { useSettings } from '../app/SettingsContext';
 import { PICTURE_COUNT, PICTURES, type PictureId, type Question } from './content';
 import { PictureIcon } from './art';
+import { play } from './fx';
 
 /* ───────── read aloud (the device's Arabic voice, if it has one) ───────── */
 
@@ -41,8 +42,8 @@ export function Speak({ text, label = 'استمع' }: { text: string; label?: st
   };
   return (
     <span className="sm-speak">
-      <button type="button" className="btn btn-ghost btn-sm" onClick={toggle} aria-pressed={on} data-testid="speak">
-        {on ? <VolumeX size={16} aria-hidden="true" /> : <Volume2 size={16} aria-hidden="true" />} {on ? 'إيقاف' : label}
+      <button type="button" className="sm-round sm-speak-btn" onClick={toggle} aria-pressed={on} aria-label={on ? 'إيقاف القراءة' : label} title={label} data-testid="speak">
+        {on ? <VolumeX size={18} aria-hidden="true" /> : <Volume2 size={18} aria-hidden="true" />}
       </button>
       {missing && <span className="muted sm-small">لا يوجد صوت عربي على هذا الجهاز. اقرأ النص.</span>}
     </span>
@@ -55,8 +56,8 @@ export function FontToggle() {
   const { settings, update } = useSettings();
   const next = settings.fontScale === 1 ? 1.15 : settings.fontScale === 1.15 ? 1.3 : 1;
   return (
-    <button type="button" className="btn btn-ghost btn-sm" onClick={() => void update('fontScale', next)} aria-label={`حجم الخط: ${settings.fontScale === 1 ? 'عادي' : settings.fontScale === 1.15 ? 'كبير' : 'أكبر'}`} data-testid="font-toggle">
-      <Type size={16} aria-hidden="true" /> {settings.fontScale === 1 ? 'A+' : settings.fontScale === 1.15 ? 'A++' : 'A'}
+    <button type="button" className="sm-round sm-font-btn" onClick={() => void update('fontScale', next)} aria-label={`حجم الخط: ${settings.fontScale === 1 ? 'عادي' : settings.fontScale === 1.15 ? 'كبير' : 'أكبر'}`} data-testid="font-toggle">
+      <Type size={16} aria-hidden="true" />
     </button>
   );
 }
@@ -88,19 +89,21 @@ export function QuestionCard({
   }, [q.id]);
   const choose = (i: number) => {
     if (mode === 'test') {
+      play('pop');
       onDone(i, true);
       return;
     }
     if (right) return;
+    play(i === q.answer ? 'right' : 'wrong');
     setPicked(i);
     setTries((t) => t + 1);
     if (i !== q.answer) setShowHint(true);
   };
   return (
-    <div className="sm-q card" data-testid="question">
+    <div className={`sm-q n-${q.options.length}`} data-testid="question">
       <div className="sm-q-head">
         <span className="sm-q-n">
-          سؤال {n} من {total}
+          {total > 1 ? `سؤال ${n} من ${total}` : 'سؤال التحدي'}
         </span>
         <Speak text={`${q.text}. ${q.options.map((o, i) => `${i + 1}: ${o}`).join('. ')}`} />
       </div>
@@ -120,16 +123,16 @@ export function QuestionCard({
       </div>
       {mode === 'practice' && showHint && !right && (
         <p className="sm-feedback is-hint" role="status" data-testid="hint">
-          <Lightbulb size={18} aria-hidden="true" /> تلميح: {q.hint} حاول مرة أخرى.
+          <Lightbulb size={18} aria-hidden="true" /> {q.hint || 'فكّر مرة ثانية!'} جرّب مرة أخرى.
         </p>
       )}
       {mode === 'practice' && right && (
         <div className="sm-feedback is-right" role="status" data-testid="explain">
           <p>
-            <Check size={18} aria-hidden="true" /> {tries === 1 ? 'إجابة صحيحة من أول مرة!' : 'أحسنت، وصلت إلى الإجابة.'} {q.explain}
+            <Check size={18} aria-hidden="true" /> {tries === 1 ? 'صح من أول مرة!' : 'أحسنت!'} {q.explain}
           </p>
-          <button type="button" className="btn btn-primary" onClick={() => onDone(picked!, tries === 1)} data-testid="next-question">
-            {n === total ? 'إنهاء' : 'السؤال التالي'}
+          <button type="button" className="sm-cta" onClick={() => onDone(picked!, tries === 1)} data-testid="next-question">
+            {n === total ? 'تابع' : 'السؤال التالي'}
           </button>
         </div>
       )}
@@ -145,6 +148,7 @@ export function PicturePad({ onSubmit, busy, submitLabel = 'دخول', testId = 
   const order = useMemo(() => PICTURES.map((p) => p.id), []);
   const tap = (id: PictureId) => {
     if (busy) return;
+    play('tap');
     setPicks((p) => (p.includes(id) ? p.filter((x) => x !== id) : p.length >= PICTURE_COUNT ? p : [...p, id]));
   };
   const ready = picks.length === PICTURE_COUNT;
@@ -161,7 +165,7 @@ export function PicturePad({ onSubmit, busy, submitLabel = 'دخول', testId = 
           </span>
         ))}
       </div>
-      <div className="sm-pad-grid" role="group" aria-label="اختر 3 صور بالترتيب">
+      <div className="sm-pad-grid" role="group" aria-label="اختر صورتين بالترتيب">
         {order.map((id) => {
           const idx = picks.indexOf(id);
           const label = PICTURES.find((p) => p.id === id)!.label;
@@ -174,10 +178,10 @@ export function PicturePad({ onSubmit, busy, submitLabel = 'دخول', testId = 
         })}
       </div>
       <div className="sm-pad-actions">
-        <button type="button" className="btn btn-ghost" onClick={() => setPicks([])} disabled={!picks.length || busy} data-testid="pad-clear">
+        <button type="button" className="sm-btn-soft" onClick={() => setPicks([])} disabled={!picks.length || busy} data-testid="pad-clear">
           <RotateCcw size={16} aria-hidden="true" /> مسح
         </button>
-        <button ref={submitRef} type="button" className="btn btn-primary btn-lg" onClick={() => onSubmit(picks)} disabled={!ready || busy} data-testid="pad-submit">
+        <button ref={submitRef} type="button" className="sm-cta" onClick={() => onSubmit(picks)} disabled={!ready || busy} data-testid="pad-submit">
           {busy ? 'لحظة…' : submitLabel}
         </button>
       </div>
@@ -185,7 +189,7 @@ export function PicturePad({ onSubmit, busy, submitLabel = 'دخول', testId = 
   );
 }
 
-export function Stars({ n, of = 2 }: { n: number; of?: number }) {
+export function Stars({ n, of = 3 }: { n: number; of?: number }) {
   return (
     <span className="sm-stars" aria-label={`${n} من ${of} نجوم`}>
       {Array.from({ length: of }, (_, i) => (

@@ -8,8 +8,9 @@ import { ThemeButton } from '../app/ThemeButton';
 import { Guard } from './art';
 import { PicturePad } from './ui';
 import { SmWordmark } from './brand';
+import { play } from './fx';
 
-/** «أنا طالب»: pick your name from the class, then your three pictures in order. */
+/** «أنا طالب»: pick your name from the class, then your two pictures in order. */
 export function StudentLoginPage() {
   const { user } = useAuth();
   const navigate = useNavigate();
@@ -29,8 +30,10 @@ export function StudentLoginPage() {
     setBusy(true);
     try {
       await signInWithPictures(chosen.id, picks);
+      play('unlock');
       navigate('/learn', { replace: true });
     } catch (e) {
+      play('wrong');
       setError(e instanceof Error ? e.message : 'تعذّر الدخول.');
       setAttempt((a) => a + 1);
     } finally {
@@ -45,11 +48,11 @@ export function StudentLoginPage() {
       </div>
       <section className="card auth-card sm-login-card">
         <div className="sm-login-head">
-          <Guard size={92} mood="wave" />
+          <Guard size={96} mood="wave" className="sm-bob" />
           <div>
             <SmWordmark />
-            <h1 className="auth-title">{chosen ? `أهلًا ${chosen.displayName}` : 'دخول الطالب'}</h1>
-            <p className="muted">{chosen ? 'اختر صورك الثلاث بالترتيب. غطِّ الشاشة بيدك!' : 'اضغط على اسمك.'}</p>
+            <h1 className="auth-title">{chosen ? `أهلًا ${chosen.displayName}!` : 'مين أنت؟'}</h1>
+            <p className="muted">{chosen ? 'اختر صورتيك بالترتيب. غطِّ الشاشة بيدك!' : 'اضغط على اسمك وابدأ المغامرة!'}</p>
           </div>
         </div>
 
@@ -64,7 +67,7 @@ export function StudentLoginPage() {
               )}
               <div className="sm-roster" data-testid="roster">
                 {list.map((r) => (
-                  <button key={r.id} type="button" className="sm-roster-item" onClick={() => setChosen(r)} data-testid="roster-name">
+                  <button key={r.id} type="button" className="sm-roster-item" onClick={() => { play('pop'); setChosen(r); }} data-testid="roster-name">
                     <span className="sm-roster-initial" aria-hidden="true">
                       {r.displayName.trim()[0]}
                     </span>
@@ -86,7 +89,7 @@ export function StudentLoginPage() {
                 <ShieldAlert size={16} aria-hidden="true" /> {error}
               </p>
             )}
-            <button type="button" className="btn btn-ghost" onClick={() => { setChosen(null); setError(''); }} data-testid="roster-back">
+            <button type="button" className="sm-btn-soft" onClick={() => { setChosen(null); setError(''); }} data-testid="roster-back">
               <ArrowRight size={16} aria-hidden="true" /> لست {chosen.displayName}
             </button>
           </>

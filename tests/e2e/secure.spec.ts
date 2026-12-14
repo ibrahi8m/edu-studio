@@ -7,8 +7,8 @@ import { TEST_ADMIN } from './auth-setup';
  * and the teacher sees the results (also from another device, by QR code text).
  */
 
-const PRE = [1, 1, 0, 2, 1, 2, 0, 1];
-const POST = [1, 2, 0, 2, 2, 1, 1, 0, 0, 1];
+const PRE = [1, 1];
+const POST = [1, 0, 1, 0, 1];
 const STATIONS = ['secrets', 'identity', 'keys', 'alibaba', 'factory', 'pictures', 'message'];
 
 async function addStudents(page: Page, names: string[]) {
@@ -50,17 +50,81 @@ async function doPre(page: Page) {
   await expect(page.getByTestId('pre-result')).toBeVisible();
 }
 
-async function doStation(page: Page, id: string) {
+/** Marks stations as done straight in the device store (for tests that are not about the games). */
+async function seedStations(page: Page, ids: string[], stars = 3) {
+  await page.evaluate(
+    ([ids, stars]) => {
+      const s = JSON.parse(localStorage.getItem('secureme.results.v1')!);
+      const k = Object.keys(s.records).find((x) => !x.startsWith('preview:')) ?? Object.keys(s.records)[0];
+      for (const id of ids as string[]) s.records[k].stations[id] = { done: true, stars, at: Date.now() };
+      s.records[k].updatedAt = Date.now();
+      localStorage.setItem('secureme.results.v1', JSON.stringify(s));
+    },
+    [ids, stars] as const,
+  );
+  await page.reload();
+}
+
+const tryClick = (page: Page, id: string) => page.getByTestId(id).first().click({ timeout: 1500 }).then(() => true, () => false);
+
+/** Plays one station for real: the scene, its game, the challenge question, the reward. */
+async function playStation(page: Page, id: string) {
   await page.goto(`./#/learn/station/${id}`);
-  await page.getByTestId('tab-check').click();
-  for (let q = 0; q < 2; q++) {
-    for (let o = 0; o < 3; o++) {
-      if (await page.getByTestId('next-question').isVisible()) break;
-      await page.getByTestId(`option-${o}`).click();
+  await page.getByTestId('intro-next').click();
+  await page.getByTestId('start-game').click();
+  await expect(page.getByTestId('station-game')).toBeVisible();
+  const check = page.getByTestId('station-check');
+  if (id === 'secrets') {
+    for (let i = 0; i < 6; i++) {
+      await page.getByTestId('keep').click();
+      await page.waitForTimeout(1400);
     }
-    await page.getByTestId('next-question').click();
+  } else if (id === 'identity') {
+    for (let round = 0; round < 40 && !(await check.isVisible()); round++) {
+      const tiles = page.getByTestId('gate-tile');
+      const n = await tiles.count();
+      for (let i = 0; i < n; i++) if (await tiles.nth(i).isEnabled({ timeout: 1000 }).catch(() => false)) await tiles.nth(i).click({ timeout: 1000 }).catch(() => {});
+      await page.waitForTimeout(400);
+    }
+  } else if (id === 'keys') {
+    for (let i = 0; i < 7; i++) {
+      await page.getByTestId('f-know').click();
+      await page.waitForTimeout(1300);
+    }
+  } else if (id === 'alibaba') {
+    await page.getByTestId('pw-input').fill('123456');
+    await expect(page.getByTestId('pw-meter')).toHaveAttribute('aria-valuenow', '1');
+    await page.getByTestId('pw-input').fill('Gz#7lemon!Tree9');
+    await page.getByTestId('game-done').click();
+  } else if (id === 'factory') {
+    for (let i = 0; i < 9; i++) await page.getByTestId('word').nth(i).click();
+    await expect(page.getByTestId('sentence-result')).toHaveText('Mbwb@NH@6:30pm');
+    await page.getByTestId('to-tips').click();
+    for (let i = 0; i < 3; i++) {
+      await page.getByTestId('tip-true').click();
+      await page.waitForTimeout(1400);
+    }
+  } else if (id === 'pictures') {
+    const pad = page.getByTestId('pictures-pad');
+    for (let k = 0; k < 2; k++) {
+      for (const p of ['moon', 'fish']) await pad.getByTestId(`pic-${p}`).click();
+      await pad.getByTestId('pad-submit').click();
+    }
+    await expect(page.getByTestId('pictures-saved')).toBeVisible();
+    await page.getByTestId('game-done').click();
+  } else if (id === 'message') {
+    for (let round = 0; round < 40 && !(await check.isVisible()); round++) {
+      for (const r of ['reply-0', 'reply-1', 'reply-2']) if (await tryClick(page, r)) await page.waitForTimeout(150);
+      await page.waitForTimeout(500);
+    }
   }
-  await expect(page.getByTestId('station-done')).toBeVisible();
+  await expect(check).toBeVisible({ timeout: 15000 });
+  for (let o = 0; o < 3; o++) {
+    if (await page.getByTestId('next-question').isVisible()) break;
+    await page.getByTestId(`option-${o}`).click();
+  }
+  await page.getByTestId('next-question').click();
+  await expect(page.getByTestId('station-reward')).toBeVisible();
 }
 
 async function noHorizontalScroll(page: Page, what: string) {
@@ -73,8 +137,8 @@ test('teacher: empty class, add students, printable picture cards; duplicate nam
   await expect(page.getByTestId('page-class-dashboard')).toBeVisible();
   await expect(page.getByTestId('class-empty')).toBeVisible();
   const pics = await addStudents(page, ['سارة أحمد', 'محمد خالد']);
-  expect(pics['سارة أحمد']).toHaveLength(3);
-  await expect(page.getByTestId('class-student').first().locator('ol li')).toHaveCount(3);
+  expect(pics['سارة أحمد']).toHaveLength(2);
+  await expect(page.getByTestId('class-student').first().locator('ol li')).toHaveCount(2);
   await page.getByTestId('add-names').fill('سارة أحمد');
   await page.getByTestId('add-students').click();
   await expect(page.getByTestId('add-error')).toContainText('موجود');
@@ -90,7 +154,7 @@ test('login page: the student door, wrong pictures refused, right pictures open 
   await expect(page.getByTestId('page-student-login')).toBeVisible();
   await page.getByTestId('roster-name').filter({ hasText: 'ليان يوسف' }).click();
   const right = pics['ليان يوسف'];
-  for (const p of [right[1], right[0], right[2]]) await page.getByTestId(`pic-${p}`).click();
+  for (const p of [right[1], right[0]]) await page.getByTestId(`pic-${p}`).click();
   await page.getByTestId('pad-submit').click();
   await expect(page.getByTestId('auth-error')).toContainText('غير صحيح');
   for (const p of right) await page.getByTestId(`pic-${p}`).click();
@@ -102,52 +166,50 @@ test('login page: the student door, wrong pictures refused, right pictures open 
   await noHorizontalScroll(page, 'journey');
 });
 
-test('journey: pre-test paths, a station with hint and retry, progress kept after reload and offline', async ({ page, context }) => {
+test('journey: two-question gate, a real station game with a hint, stars on the map, progress kept offline', async ({ page, context }) => {
+  test.setTimeout(120_000);
   const pics = await addStudents(page, ['سارة أحمد']);
   await studentLogin(page, 'سارة أحمد', pics['سارة أحمد']);
   await page.getByTestId('journey-next').click();
   await expect(page.getByTestId('page-pre')).toBeVisible();
-  // answer: privacy 2/2, identity 0/2, others 1/2
-  for (const a of [1, 1, 1, 0, 1, 0, 0, 0]) await page.getByTestId(`option-${a}`).click();
-  await expect(page.getByTestId('pre-result')).toContainText('مسار إثراء');
-  await expect(page.getByTestId('pre-result')).toContainText('مسار دعم');
-  // station 2 (identity) shows the support box; station 1 (privacy) the enrichment box
-  await page.goto('./#/learn/station/identity');
-  await expect(page.getByTestId('support-box')).toBeVisible();
-  await page.goto('./#/learn/station/secrets');
-  await expect(page.getByTestId('enrich-box')).toBeVisible();
-  await page.getByTestId('to-try').click();
-  const cards = page.getByTestId('secret-card');
-  for (let i = 0; i < (await cards.count()); i++) await cards.nth(i).getByTestId('keep').click();
-  await expect(page.getByTestId('activity-score')).toBeVisible();
-  await page.getByTestId('to-check').click();
-  await page.getByTestId('option-0').click(); // wrong
+  for (const a of PRE) await page.getByTestId(`option-${a}`).click();
+  await expect(page.getByTestId('pre-result')).toContainText('انفتحت البوابة');
+  await page.getByTestId('go-station-1').click();
+  await expect(page.getByTestId('station-intro')).toBeVisible();
+  await page.getByTestId('intro-next').click();
+  await page.getByTestId('start-game').click();
+  // the secrets game: wrong choices bounce back with a reason, right ones fly into the chest
+  for (let i = 0; i < 6; i++) {
+    const text = await page.getByTestId('secret-card').innerText();
+    const secret = /هاتف|المرور|عنوان البيت|الهوية/.test(text);
+    await page.getByTestId(secret ? 'keep' : 'share').click();
+    await page.waitForTimeout(1400);
+  }
+  await expect(page.getByTestId('station-check')).toBeVisible();
+  await page.getByTestId('option-0').click(); // wrong first
   await expect(page.getByTestId('hint')).toBeVisible();
   await page.getByTestId('option-1').click();
   await expect(page.getByTestId('explain')).toBeVisible();
   await page.getByTestId('next-question').click();
-  await page.getByTestId('option-0').click();
-  await page.getByTestId('next-question').click();
-  await expect(page.getByTestId('station-done')).toContainText('1 من 2');
+  await expect(page.getByTestId('station-reward')).toBeVisible();
+  await expect(page.getByTestId('reward-stars').locator('.on')).toHaveCount(2); // finished + good game, not first try
+  await noHorizontalScroll(page, 'reward');
   // offline: everything keeps working and is saved on the device
   await context.setOffline(true);
   await page.reload();
-  await expect(page.getByTestId('page-journey').or(page.getByTestId('page-station-secrets'))).toBeVisible();
   await page.goto('./#/learn');
   await expect(page.getByTestId('station-card-secrets')).toHaveClass(/is-done/);
-  await expect(page.getByTestId('offline-chip')).toBeVisible();
-  await doStation(page, 'identity');
+  await expect(page.getByTestId('station-card-identity')).not.toHaveAttribute('aria-disabled', 'true');
+  await expect(page.getByTestId('station-card-keys')).toHaveAttribute('aria-disabled', 'true');
+  await expect(page.getByTestId('hud-points')).toContainText('250');
   await context.setOffline(false);
-  await page.reload();
-  await page.goto('./#/learn');
-  await expect(page.getByTestId('journey-progress')).toHaveAttribute('aria-valuenow', '33'); // pre + 2 of 9 steps
 });
 
 test('one shared device: two students keep separate progress; a student cannot open teacher pages', async ({ page }) => {
   const pics = await addStudents(page, ['أحمد علي', 'بيسان محمود']);
   await studentLogin(page, 'أحمد علي', pics['أحمد علي']);
   await doPre(page);
-  await doStation(page, 'secrets');
+  await seedStations(page, ['secrets']);
   await page.goto('./#/learn');
   await page.getByTestId('logout').click();
   await expect(page.getByTestId('page-student-login')).toBeVisible();
@@ -155,7 +217,7 @@ test('one shared device: two students keep separate progress; a student cannot o
   for (const p of pics['بيسان محمود']) await page.getByTestId(`pic-${p}`).click();
   await page.getByTestId('pad-submit').click();
   await expect(page.getByTestId('page-journey')).toBeVisible();
-  await expect(page.getByTestId('journey-next')).toContainText('بوابة الحارس'); // her own, empty journey
+  await expect(page.getByTestId('journey-next')).toContainText('ابدأ المغامرة'); // her own, empty journey
   for (const r of ['/', '/class', '/receive', '/guide', '/users', '/ai-studio']) {
     await page.goto(`./#${r}`);
     await expect(page.getByTestId('page-forbidden'), r).toBeVisible();
@@ -166,15 +228,9 @@ test('station 6: the student chooses their own pictures and signs in with them; 
   const pics = await addStudents(page, ['رهف سمير']);
   await studentLogin(page, 'رهف سمير', pics['رهف سمير']);
   await doPre(page);
-  await page.goto('./#/learn/station/pictures');
-  await page.getByTestId('tab-try').click();
-  const pad = page.getByTestId('pictures-pad');
-  for (const p of ['moon', 'fish', 'house']) await pad.getByTestId(`pic-${p}`).click();
-  await pad.getByTestId('pad-submit').click();
-  for (const p of ['moon', 'fish', 'house']) await page.getByTestId('pictures-pad').getByTestId(`pic-${p}`).click();
-  await page.getByTestId('pictures-pad').getByTestId('pad-submit').click();
-  await expect(page.getByTestId('pictures-saved')).toBeVisible();
-  await studentLogin(page, 'رهف سمير', ['moon', 'fish', 'house']);
+  await seedStations(page, ['secrets', 'identity', 'keys', 'alibaba', 'factory']);
+  await playStation(page, 'pictures');
+  await studentLogin(page, 'رهف سمير', ['moon', 'fish']);
   await teacherLogin(page);
   await page.goto('./#/class');
   await expect(page.getByTestId('class-student').filter({ hasText: 'رهف سمير' })).toContainText('اختار صوره الخاصة');
@@ -186,17 +242,19 @@ test('full journey to the certificate; the teacher sees it on the heat map and r
   const pics = await addStudents(page, ['سلمى حسن']);
   await studentLogin(page, 'سلمى حسن', pics['سلمى حسن']);
   await doPre(page);
-  for (const id of STATIONS) await doStation(page, id);
+  for (const id of STATIONS) await playStation(page, id);
   await page.goto('./#/learn/games');
   await page.getByTestId('game-weak').click();
-  for (let i = 0; i < 10; i++) await page.getByTestId('say-weak').click();
+  for (let i = 0; i < 10; i++) if (!(await tryClick(page, 'say-weak'))) break;
   await expect(page.getByTestId('game-over')).toBeVisible();
-  await page.goto('./#/learn/post');
+  await page.goto('./#/learn');
+  await page.getByTestId('step-post').click();
   for (const a of POST) await page.getByTestId(`option-${a}`).click();
-  await expect(page.getByTestId('post-score')).toHaveText('10 من 10');
+  await expect(page.getByTestId('post-score')).toHaveText('5 من 5');
   await page.getByTestId('go-certificate').click();
   await expect(page.getByTestId('certificate')).toContainText('سلمى حسن');
   await expect(page.getByTestId('certificate')).toContainText('شهادة إتقان');
+  await expect(page.getByTestId('certificate').locator('li')).toHaveCount(7);
   await expect(page.getByTestId('qr-image')).toBeVisible();
   await page.goto('./#/learn/creator');
   await page.getByTestId('tip-input').fill('لا تشارك كلمة سرك مع أحد');
@@ -209,8 +267,8 @@ test('full journey to the certificate; the teacher sees it on the heat map and r
   });
   await teacherLogin(page);
   await expect(page.getByTestId('stat-mastery')).toContainText('1');
-  await expect(page.getByTestId('heat-row').filter({ hasText: 'سلمى حسن' })).toContainText('10/10');
-  const json = JSON.stringify({ n: 'يوسف من جهاز آخر', p: '00000000', s: '1111111', q: '0000000000', a: 1, g: [-1, -1], t: Date.now() });
+  await expect(page.getByTestId('heat-row').filter({ hasText: 'سلمى حسن' })).toContainText('5/5');
+  const json = JSON.stringify({ n: 'يوسف من جهاز آخر', p: '00', s: '1111111', q: '00000', a: 1, g: [-1, -1], t: Date.now() });
   const other = 'SECUREME1:' + Buffer.from(json).toString('base64');
   expect(code).toBeTruthy();
   await page.goto('./#/receive');

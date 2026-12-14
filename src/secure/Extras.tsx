@@ -1,12 +1,14 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link, Navigate } from 'react-router-dom';
 import QRCode from 'qrcode';
-import { Copy, Gamepad2, Printer, RotateCcw, ShieldCheck, Sparkles, Trophy } from 'lucide-react';
+import { Copy, Printer, RotateCcw, ShieldCheck, Sparkles } from 'lucide-react';
 import { useAuth } from '../auth/session';
-import { FACTOR_ITEMS, PASSWORD_ROUND, POST_PASS, POST_TEST, SKILLS, skillScores } from './content';
-import { encodeRecord, updateMine, useMyRecord } from './progress';
+import { FACTOR_ITEMS, PASSWORD_ROUND, POST_PASS, POST_TEST, STATIONS } from './content';
+import { encodeRecord, totalStars, updateMine, useMyRecord } from './progress';
 import { Guard, Seal } from './art';
-import { FactorSorter } from './activities';
+import { KeysGame } from './games';
+import { STATION_ICON, ThingIcon } from './icons';
+import { confetti, play } from './fx';
 import { PRODUCT } from './brand';
 
 /* ───────── ساحة الألعاب ───────── */
@@ -16,110 +18,117 @@ export function GamesPage() {
   const [game, setGame] = useState<'weak' | 'factors' | null>(null);
   if (!r?.pre) return <Navigate to="/learn/pre" replace />;
   return (
-    <div className="sm-page sm-narrow" data-testid="page-games">
-      <header className="sm-test-head">
-        <Guard size={84} mood="cheer" />
-        <div>
-          <h1>ساحة الألعاب</h1>
-          <p className="muted">لعبتان بلا وقت محدد. أفضل نتيجة لك تُحفظ.</p>
+    <div className="sm-station" style={{ '--c': '#ff7a6b' } as React.CSSProperties} data-testid="page-games">
+      <div className="sm-gate-hero">
+        <ThingIcon id="game" size={84} />
+        <div className="sm-bubble">
+          <b>ساحة الألعاب</b>
+          <span>اختر لعبة واجمع النقاط!</span>
         </div>
-      </header>
+      </div>
       {!game && (
-        <div className="sm-games">
-          <button type="button" className="card sm-game" onClick={() => setGame('weak')} data-testid="game-weak">
-            <Gamepad2 size={28} aria-hidden="true" />
-            <b>اصطد كلمة السر الضعيفة</b>
-            <span className="muted">قرّر لكل كلمة: ضعيفة أم قوية؟</span>
-            {r.games.weak != null && (
-              <span className="sm-small">
-                أفضل نتيجة: {r.games.weak} من {PASSWORD_ROUND.length}
-              </span>
-            )}
+        <div className="sm-arcade">
+          <button type="button" className="sm-arcade-card c1" onClick={() => { play('pop'); setGame('weak'); }} data-testid="game-weak">
+            <ThingIcon id="lock" size={70} />
+            <b>اصطد الكلمة الضعيفة</b>
+            <span>3 قلوب. لا تدع الضعيفة تمر!</span>
+            {r.games.weak != null && <em>أفضل نتيجة: {r.games.weak}</em>}
           </button>
-          <button type="button" className="card sm-game" onClick={() => setGame('factors')} data-testid="game-factors">
-            <Gamepad2 size={28} aria-hidden="true" />
-            <b>أعرفه أم أملكه أم فيّ؟</b>
-            <span className="muted">صنّف وسائل التحقق بسرعة.</span>
-            {r.games.factors != null && (
-              <span className="sm-small">
-                أفضل نتيجة: {r.games.factors} من {FACTOR_ITEMS.length}
-              </span>
-            )}
+          <button type="button" className="sm-arcade-card c2" onClick={() => { play('pop'); setGame('factors'); }} data-testid="game-factors">
+            <ThingIcon id="keys" size={70} />
+            <b>سلال المفاتيح</b>
+            <span>أعرفه؟ أملكه؟ فيّ؟</span>
+            {r.games.factors != null && <em>أفضل نتيجة: {r.games.factors} من {FACTOR_ITEMS.length}</em>}
           </button>
         </div>
       )}
       {game === 'weak' && <WeakGame onExit={() => setGame(null)} />}
-      {game === 'factors' && <FactorsGame onExit={() => setGame(null)} />}
+      {game === 'factors' && (
+        <section className="sm-play" data-testid="factors-game">
+          <KeysGame
+            onFinish={(score) => {
+              const right = Math.round(score * FACTOR_ITEMS.length);
+              updateMine((rec) => (rec.games.factors = Math.max(rec.games.factors ?? 0, right)));
+              play('win');
+              confetti(100);
+              setGame(null);
+            }}
+          />
+        </section>
+      )}
     </div>
   );
 }
 
+/** Passwords drop one by one; tap «ضعيفة» or «قوية» before they land. Three hearts. */
 function WeakGame({ onExit }: { onExit: () => void }) {
   const round = useMemo(() => [...PASSWORD_ROUND].sort(() => Math.random() - 0.5), []);
   const [i, setI] = useState(0);
   const [score, setScore] = useState(0);
+  const [lives, setLives] = useState(3);
   const [last, setLast] = useState<{ ok: boolean; why: string } | null>(null);
-  const done = i >= round.length;
+  const done = i >= round.length || lives <= 0;
   useEffect(() => {
-    if (done) updateMine((r) => (r.games.weak = Math.max(r.games.weak ?? 0, score)));
-  }, [done, score]);
+    if (!done) return;
+    updateMine((r) => (r.games.weak = Math.max(r.games.weak ?? 0, score)));
+    play(lives > 0 ? 'win' : 'wrong');
+    if (lives > 0) confetti(120);
+  }, [done]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    if (done) return;
+    const t = setTimeout(() => answer(null), 6000);
+    return () => clearTimeout(t);
+  }, [i, done]); // eslint-disable-line react-hooks/exhaustive-deps
   if (done)
     return (
-      <section className="card sm-result" data-testid="game-over">
-        <Trophy size={40} aria-hidden="true" />
+      <section className="sm-reward" data-testid="game-over">
+        <ThingIcon id="trophy" size={96} />
         <h2>
           {score} من {round.length}
         </h2>
-        <button type="button" className="btn btn-primary" onClick={onExit}>
-          العودة إلى الألعاب
+        <p className="sm-idea">{lives > 0 ? 'رائع! عينك قوية.' : 'خلصت القلوب! جرّب مرة ثانية.'}</p>
+        <button type="button" className="sm-cta" onClick={onExit}>
+          العودة إلى الساحة
         </button>
       </section>
     );
   const cur = round[i];
-  const answer = (strong: boolean) => {
+  function answer(strong: boolean | null) {
     const ok = strong === cur.strong;
+    play(ok ? 'right' : 'wrong');
     if (ok) setScore((s) => s + 1);
-    setLast({ ok, why: `${cur.pw}: ${cur.strong ? 'قوية' : 'ضعيفة'}، ${cur.why}` });
-    setI(i + 1);
-  };
+    else setLives((l) => l - 1);
+    setLast({ ok, why: `${cur.pw}: ${cur.strong ? 'قوية' : 'ضعيفة'}. ${cur.why}` });
+    setI((n) => n + 1);
+  }
   return (
-    <section className="card sm-weak" data-testid="weak-game">
-      <p className="sm-small">
-        {i + 1} / {round.length} · النقاط: {score}
-      </p>
-      <p className="sm-pw-big" dir="ltr" data-testid="weak-pw">
-        {cur.pw}
-      </p>
-      <div className="sm-result-actions">
-        <button type="button" className="btn btn-lg sm-btn-weak" onClick={() => answer(false)} data-testid="say-weak">
+    <section className="sm-play sm-weak" data-testid="weak-game">
+      <div className="sm-weak-hud">
+        <span className="sm-hearts" aria-label={`${lives} قلوب`}>
+          {[0, 1, 2].map((k) => (
+            <span key={k} className={k < lives ? 'on' : ''} aria-hidden="true">
+              ♥
+            </span>
+          ))}
+        </span>
+        <span className="sm-pill sm-points">
+          ★ {score}
+        </span>
+      </div>
+      <div className="sm-sky-lane">
+        <p key={i} className="sm-pw-drop" dir="ltr" data-testid="weak-pw">
+          {cur.pw}
+        </p>
+      </div>
+      <div className="sm-tf">
+        <button type="button" className="sm-tf-no" onClick={() => answer(false)} data-testid="say-weak">
           ضعيفة
         </button>
-        <button type="button" className="btn btn-lg sm-btn-strong" onClick={() => answer(true)} data-testid="say-strong">
+        <button type="button" className="sm-tf-yes" onClick={() => answer(true)} data-testid="say-strong">
           قوية
         </button>
       </div>
-      {last && <p className={`sm-feedback ${last.ok ? 'is-right' : 'is-hint'}`}>{last.ok ? '✓ صحيح. ' : '✗ ليس تمامًا. '}{last.why}</p>}
-    </section>
-  );
-}
-
-function FactorsGame({ onExit }: { onExit: () => void }) {
-  const items = useMemo(() => [...FACTOR_ITEMS].sort(() => Math.random() - 0.5), []);
-  const [done, setDone] = useState(false);
-  return (
-    <section className="card" data-testid="factors-game">
-      <FactorSorter
-        items={items}
-        testId="factors-sorter"
-        onDone={(right = 0) => {
-          if (done) return;
-          setDone(true);
-          updateMine((r) => (r.games.factors = Math.max(r.games.factors ?? 0, right)));
-        }}
-      />
-      <button type="button" className="btn btn-primary" onClick={onExit}>
-        العودة إلى الألعاب
-      </button>
+      {last && <p className={`sm-say ${last.ok ? 'is-right' : 'is-wrong'}`}>{last.ok ? '✓ ' : '✗ '}{last.why}</p>}
     </section>
   );
 }
@@ -140,10 +149,9 @@ export function CertificatePage() {
   }, [code]);
   if (!r?.post) return <Navigate to="/learn" replace />;
   const passed = r.post.score >= POST_PASS;
-  const sc = skillScores(POST_TEST, r.post.answers);
   const date = new Date(r.post.at).toLocaleDateString('ar-PS-u-nu-latn', { year: 'numeric', month: 'long', day: 'numeric' });
   return (
-    <div className="sm-page sm-narrow" data-testid="page-certificate">
+    <div className="sm-station sm-cert-page" style={{ '--c': '#ffb347' } as React.CSSProperties} data-testid="page-certificate">
       <article className={`sm-cert ${passed ? 'is-mastery' : ''}`} data-testid="certificate">
         <div className="sm-cert-top">
           <Seal size={96} />
@@ -160,10 +168,11 @@ export function CertificatePage() {
         <p className="sm-cert-score">
           {r.post.score} من {POST_TEST.length}
         </p>
-        <ul className="sm-cert-skills">
-          {SKILLS.map((s) => (
-            <li key={s.id}>
-              {s.label}: {sc[s.id].right}/{sc[s.id].total}
+        <ul className="sm-cert-badges" aria-label={`${totalStars(r)} نجمة`}>
+          {STATIONS.map((s) => (
+            <li key={s.id} title={s.badge}>
+              <ThingIcon id={STATION_ICON[s.id]} size={34} />
+              <span>{'★'.repeat(r.stations[s.id]?.stars ?? 0)}</span>
             </li>
           ))}
         </ul>
@@ -171,8 +180,8 @@ export function CertificatePage() {
           {date} · إعداد: إبراهيم سمير الخطيب · إشراف: أ.د. مجدي عقل
         </p>
       </article>
-      <div className="sm-result-actions sm-no-print">
-        <button type="button" className="btn btn-primary btn-lg" onClick={() => window.print()} data-testid="print-certificate">
+      <div className="sm-reward-actions sm-no-print">
+        <button type="button" className="sm-cta" onClick={() => window.print()} data-testid="print-certificate">
           <Printer size={18} aria-hidden="true" /> طباعة أو حفظ PDF
         </button>
         {!passed && (
@@ -181,7 +190,7 @@ export function CertificatePage() {
           </Link>
         )}
       </div>
-      <section className="card sm-qr sm-no-print" data-testid="result-qr">
+      <section className="sm-panel sm-qr sm-no-print" data-testid="result-qr">
         <h2 className="sm-h3">
           <ShieldCheck size={18} aria-hidden="true" /> أرِ معلمك هذا الرمز
         </h2>
@@ -203,7 +212,7 @@ export function CertificatePage() {
           <Copy size={15} aria-hidden="true" /> {copied ? 'نُسخ النص' : 'نسخ الرمز كنص'}
         </button>
       </section>
-      <Link to="/learn/creator" className="btn btn-ghost sm-no-print">
+      <Link to="/learn/creator" className="sm-btn-soft sm-no-print" data-testid="to-creator">
         <Sparkles size={16} aria-hidden="true" /> إلى ركن المبدع
       </Link>
     </div>
@@ -231,15 +240,15 @@ export function CreatorPage() {
   const clean = tip.trim().slice(0, 90);
   const prompt = clean ? posterPrompt(clean) : '';
   return (
-    <div className="sm-page sm-narrow" data-testid="page-creator">
-      <header className="sm-test-head">
-        <Guard size={84} mood="happy" />
-        <div>
-          <h1>ركن المبدع</h1>
-          <p className="muted">اكتب نصيحة أمان قصيرة لزملائك. نحوّلها إلى برومبت يصمم منه الذكاء الاصطناعي ملصقًا توعويًا (ChatGPT أو Gemini، بمساعدة معلمك).</p>
+    <div className="sm-station" style={{ '--c': '#ffb347' } as React.CSSProperties} data-testid="page-creator">
+      <div className="sm-gate-hero">
+        <Guard size={84} mood="happy" className="sm-bob" />
+        <div className="sm-bubble">
+          <b>ركن المبدع</b>
+          <span>اكتب نصيحة لزملائك، ونصنع منها ملصقًا بالذكاء الاصطناعي (مع معلمك).</span>
         </div>
-      </header>
-      <section className="card">
+      </div>
+      <section className="sm-panel">
         <label className="field">
           <span className="field-label">نصيحتي (حتى 90 حرفًا):</span>
           <input className="input input-lg" value={tip} onChange={(e) => { setTip(e.target.value); setSaved(false); }} placeholder="مثال: كلمة سرّك مثل فرشاة أسنانك، لا تشاركها مع أحد" maxLength={90} data-testid="tip-input" />
@@ -283,7 +292,7 @@ export function CreatorPage() {
         )}
       </section>
       {r.tips.length > 0 && (
-        <section className="card">
+        <section className="sm-panel">
           <h2 className="sm-h3">نصائحي المحفوظة</h2>
           <ul>
             {r.tips.map((t) => (

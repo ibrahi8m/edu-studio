@@ -14,8 +14,8 @@ const KEY = 'secureme.results.v1';
 
 export interface StationResult {
   done: boolean;
-  /** Check questions answered right on the first try (0–2). */
-  correct: number;
+  /** 1 for finishing, +1 for a good game score, +1 for the question right on the first try (0–3). */
+  stars: number;
   at: number;
 }
 
@@ -156,6 +156,10 @@ export const journeyPercent = (r: StudentRecord | null) => {
   return Math.round((done / steps) * 100);
 };
 export const allStationsDone = (r: StudentRecord | null) => stationsDone(r) === STATIONS.length;
+export const totalStars = (r: StudentRecord | null) => STATIONS.reduce((n, s) => n + (r?.stations[s.id]?.stars ?? 0), 0);
+/** Points shown to the student: stars, games and the tests. */
+export const points = (r: StudentRecord | null) =>
+  totalStars(r) * 100 + (r?.games.weak ?? 0) * 10 + (r?.games.factors ?? 0) * 10 + (r?.pre ? 50 : 0) + (r?.post ? r.post.score * 50 : 0);
 
 /* ───────── moving results between devices (QR code or file) ───────── */
 
@@ -174,7 +178,7 @@ export function encodeRecord(r: StudentRecord): string {
     p: digits(r.pre?.answers, PRE_TEST.length),
     s: STATIONS.map((st) => {
       const x = r.stations[st.id];
-      return x?.done ? String(Math.min(2, Math.max(0, x.correct))) : '-';
+      return x?.done ? String(Math.min(3, Math.max(0, x.stars))) : '-';
     }).join(''),
     q: digits(r.post?.answers, POST_TEST.length),
     a: r.post?.attempts ?? 0,
@@ -201,7 +205,7 @@ export function decodeRecord(text: string): Omit<StudentRecord, 'key' | 'source'
   const stations: StudentRecord['stations'] = {};
   STATIONS.forEach((st, i) => {
     const c = p.s[i];
-    if (c && c !== '-') stations[st.id] = { done: true, correct: Math.min(2, Number(c) || 0), at: p.t };
+    if (c && c !== '-') stations[st.id] = { done: true, stars: Math.min(3, Number(c) || 0), at: p.t };
   });
   let pre: StudentRecord['pre'];
   let post: StudentRecord['post'];

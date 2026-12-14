@@ -1,10 +1,12 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link, Navigate } from 'react-router-dom';
-import { Award, Check, RotateCcw, ShieldCheck, X } from 'lucide-react';
-import { POST_PASS, POST_TEST, PRE_TEST, SKILL_LABEL, SKILLS, STATIONS, pathFor, skillScores, type Question } from './content';
+import { Award, Check, Play, RotateCcw, X } from 'lucide-react';
+import { POST_PASS, POST_TEST, PRE_TEST, STATIONS, type Question } from './content';
 import { allStationsDone, updateMine, useMyRecord } from './progress';
 import { Guard } from './art';
 import { QuestionCard } from './ui';
+import { ThingIcon } from './icons';
+import { confetti, play } from './fx';
 
 function useRunner(questions: Question[], onFinish: (answers: (number | null)[]) => void) {
   const [i, setI] = useState(0);
@@ -19,65 +21,71 @@ function useRunner(questions: Question[], onFinish: (answers: (number | null)[])
   return { i, answers, answer, done: i >= questions.length, reset: () => { setI(0); setAnswers(questions.map(() => null)); } };
 }
 
-/* ───────── «بوابة الحارس»: the pre-test ───────── */
+/* ───────── «بوابة الحارس»: two quick questions, then the gate opens ───────── */
 
 export function PreTestPage() {
   const r = useMyRecord();
-  const run = useRunner(PRE_TEST, (answers) =>
+  const [opening, setOpening] = useState(false);
+  const run = useRunner(PRE_TEST, (answers) => {
     updateMine((rec) => {
       rec.pre = { answers, at: Date.now() };
-    }),
-  );
-  if (r?.pre) return <PreResult answers={r.pre.answers} />;
-  if (run.done) return <PreResult answers={run.answers} />;
+    });
+    setOpening(true);
+  });
+  useEffect(() => {
+    if (opening) {
+      play('unlock');
+      const t = setTimeout(() => {
+        play('win');
+        confetti(120);
+      }, 700);
+      return () => clearTimeout(t);
+    }
+  }, [opening]);
+  if (r?.pre && !opening) return <GateOpen />;
+  if (opening) return <GateOpen animate />;
   return (
-    <div className="sm-page sm-narrow" data-testid="page-pre">
-      <header className="sm-test-head">
-        <Guard size={84} mood="think" />
-        <div>
-          <h1>بوابة الحارس</h1>
-          <p className="muted">8 أسئلة قصيرة لتعرف من أين تبدأ. لا يوجد وقت محدد، ولا بأس إن لم تعرف الإجابة.</p>
+    <div className="sm-station" style={{ '--c': '#2f7bff' } as React.CSSProperties} data-testid="page-pre">
+      <div className="sm-gate-hero">
+        <Guard size={92} mood="think" className="sm-bob" />
+        <div className="sm-bubble">
+          <b>بوابة الحارس</b>
+          <span>سؤالان فقط لنبدأ. لا تقلق!</span>
         </div>
-      </header>
-      <QuestionCard key={PRE_TEST[run.i].id} q={PRE_TEST[run.i]} n={run.i + 1} total={PRE_TEST.length} mode="test" onDone={(c) => run.answer(c)} />
-    </div>
-  );
-}
-
-function PreResult({ answers }: { answers: (number | null)[] }) {
-  const sc = skillScores(PRE_TEST, answers);
-  return (
-    <div className="sm-page sm-narrow" data-testid="pre-result">
-      <section className="card sm-result">
-        <Guard size={96} mood="cheer" />
-        <h1>عرفنا من أين تبدأ!</h1>
-        <p className="muted">رتّبنا لك الرحلة حسب إجاباتك:</p>
-        <ul className="sm-skill-list">
-          {SKILLS.map((s) => {
-            const p = pathFor(sc[s.id].right, sc[s.id].total);
-            return (
-              <li key={s.id}>
-                <span>{s.label}</span>
-                <span className="muted">
-                  {sc[s.id].right} من {sc[s.id].total}
-                </span>
-                <span className={`sm-path is-${p}`}>{p === 'support' ? 'مسار دعم' : p === 'enrich' ? 'مسار إثراء' : 'مسار عادي'}</span>
-              </li>
-            );
-          })}
-        </ul>
-        <Link to={`/learn/station/${STATIONS[0].id}`} className="btn btn-primary btn-lg" data-testid="go-station-1">
-          <ShieldCheck size={18} aria-hidden="true" /> إلى المحطة الأولى
-        </Link>
-        <Link to="/learn" className="btn btn-ghost">
-          خريطة الرحلة
-        </Link>
+      </div>
+      <section className="sm-play">
+        <QuestionCard key={PRE_TEST[run.i].id} q={PRE_TEST[run.i]} n={run.i + 1} total={PRE_TEST.length} mode="test" onDone={(c) => run.answer(c)} />
       </section>
     </div>
   );
 }
 
-/* ───────── «احمِ نفسك»: the post-test ───────── */
+function GateOpen({ animate = false }: { animate?: boolean }) {
+  return (
+    <div className="sm-station" style={{ '--c': '#2f7bff' } as React.CSSProperties} data-testid="pre-result">
+      <section className="sm-reward">
+        <div className={`sm-big-gate ${animate ? 'is-opening' : 'is-open'}`} aria-hidden="true">
+          <span className="l" />
+          <span className="r" />
+          <span className="glow" />
+        </div>
+        <Guard size={110} mood="cheer" className="sm-jump" />
+        <h2>انفتحت البوابة!</h2>
+        <p className="sm-idea">7 محطات و7 أوسمة بانتظارك. اجمع النجوم!</p>
+        <div className="sm-reward-actions">
+          <Link to={`/learn/station/${STATIONS[0].id}`} className="sm-cta" data-testid="go-station-1">
+            <Play size={20} fill="currentColor" aria-hidden="true" /> المحطة الأولى
+          </Link>
+          <Link to="/learn" className="sm-btn-soft">
+            الخريطة
+          </Link>
+        </div>
+      </section>
+    </div>
+  );
+}
+
+/* ───────── قلعة «احمِ نفسك»: the final five ───────── */
 
 export function PostTestPage() {
   const r = useMyRecord();
@@ -93,17 +101,24 @@ export function PostTestPage() {
   if (r?.post && !retake) return <PostResult answers={r.post.answers} onRetake={() => { setRetake(true); run.reset(); }} />;
   if (run.done) return null;
   return (
-    <div className="sm-page sm-narrow" data-testid="page-post">
-      <header className="sm-test-head">
-        <Guard size={84} mood="think" />
-        <div>
-          <h1>اختبار «احمِ نفسك»</h1>
-          <p className="muted">
-            {POST_TEST.length} أسئلة على كل ما تعلمته. الإتقان {POST_PASS} من {POST_TEST.length}. ستظهر الإجابات والتفسيرات في النهاية.
-          </p>
+    <div className="sm-station" style={{ '--c': '#7c8db5' } as React.CSSProperties} data-testid="page-post">
+      <div className="sm-gate-hero">
+        <ThingIcon id="castle" size={84} />
+        <div className="sm-bubble">
+          <b>قلعة «احمِ نفسك»</b>
+          <span>
+            {POST_TEST.length} أسئلة. أجب {POST_PASS} صح لتصبح بطلًا!
+          </span>
         </div>
-      </header>
-      <QuestionCard key={POST_TEST[run.i].id} q={POST_TEST[run.i]} n={run.i + 1} total={POST_TEST.length} mode="test" onDone={(c) => run.answer(c)} />
+      </div>
+      <div className="sm-castle-bar" aria-hidden="true">
+        {POST_TEST.map((_, k) => (
+          <span key={k} className={k < run.i ? 'is-done' : k === run.i ? 'is-now' : ''} />
+        ))}
+      </div>
+      <section className="sm-play">
+        <QuestionCard key={POST_TEST[run.i].id} q={POST_TEST[run.i]} n={run.i + 1} total={POST_TEST.length} mode="test" onDone={(c) => run.answer(c)} />
+      </section>
     </div>
   );
 }
@@ -111,59 +126,46 @@ export function PostTestPage() {
 function PostResult({ answers, onRetake }: { answers: (number | null)[]; onRetake: () => void }) {
   const score = answers.filter((a, i) => a === POST_TEST[i].answer).length;
   const passed = score >= POST_PASS;
-  const sc = skillScores(POST_TEST, answers);
-  const weak = SKILLS.filter((s) => sc[s.id].right < sc[s.id].total);
+  useEffect(() => {
+    if (passed) {
+      play('win');
+      confetti(220);
+    }
+  }, [passed]);
   return (
-    <div className="sm-page sm-narrow" data-testid="post-result">
-      <section className="card sm-result">
-        <Guard size={96} mood={passed ? 'cheer' : 'happy'} />
-        <h1 data-testid="post-score">
+    <div className="sm-station" style={{ '--c': passed ? '#ffb347' : '#7c8db5' } as React.CSSProperties} data-testid="post-result">
+      <section className="sm-reward">
+        <Guard size={120} mood={passed ? 'cheer' : 'happy'} className="sm-jump" />
+        <h2 data-testid="post-score">
           {score} من {POST_TEST.length}
-        </h1>
-        <p className={passed ? 'sm-pass' : 'sm-retry'}>{passed ? 'أتقنت الدرس! أنت حارس معلوماتك.' : `قريب! الإتقان ${POST_PASS} من ${POST_TEST.length}. راجع المحطات ثم حاول مرة أخرى.`}</p>
-        <div className="sm-result-actions">
-          <Link to="/learn/certificate" className="btn btn-primary btn-lg" data-testid="go-certificate">
-            <Award size={18} aria-hidden="true" /> {passed ? 'شهادة الإتقان' : 'شهادة المشاركة'}
+        </h2>
+        <p className={`sm-idea ${passed ? 'sm-pass' : 'sm-retry'}`}>{passed ? 'أنت بطل! صرت حارس معلوماتك.' : `قريب! تحتاج ${POST_PASS} من ${POST_TEST.length}. جرّب مرة ثانية.`}</p>
+        <div className="sm-review-dots">
+          {POST_TEST.map((q, i) => {
+            const ok = answers[i] === q.answer;
+            return (
+              <details key={q.id} className={ok ? 'is-right' : 'is-wrong'}>
+                <summary>
+                  {ok ? <Check size={18} aria-hidden="true" /> : <X size={18} aria-hidden="true" />} {i + 1}
+                </summary>
+                <p>
+                  <b>{q.text}</b>
+                  <br />
+                  الصحيح: {q.options[q.answer]}. {q.explain}
+                </p>
+              </details>
+            );
+          })}
+        </div>
+        <div className="sm-reward-actions">
+          <Link to="/learn/certificate" className="sm-cta" data-testid="go-certificate">
+            <Award size={20} aria-hidden="true" /> {passed ? 'شهادة البطل' : 'شهادة المشاركة'}
           </Link>
-          <button type="button" className="btn btn-ghost" onClick={onRetake} data-testid="retake">
-            <RotateCcw size={16} aria-hidden="true" /> أعد الاختبار
+          <button type="button" className="sm-btn-soft" onClick={onRetake} data-testid="retake">
+            <RotateCcw size={16} aria-hidden="true" /> أعد المحاولة
           </button>
         </div>
-        {!passed && weak.length > 0 && (
-          <div className="sm-review-links">
-            <p>راجع هذه المحطات:</p>
-            {STATIONS.filter((s) => weak.some((w) => w.id === s.skill)).map((s) => (
-              <Link key={s.id} to={`/learn/station/${s.id}`} className="sm-chip-link">
-                {s.n}. {s.title}
-              </Link>
-            ))}
-          </div>
-        )}
       </section>
-      <h2 className="sm-h2">مراجعة الإجابات</h2>
-      <ol className="sm-review">
-        {POST_TEST.map((q, i) => {
-          const ok = answers[i] === q.answer;
-          return (
-            <li key={q.id} className={`card ${ok ? 'is-right' : 'is-wrong'}`}>
-              <p>
-                {ok ? <Check size={18} aria-hidden="true" /> : <X size={18} aria-hidden="true" />} <b>{q.text}</b>
-              </p>
-              <p className="sm-small">
-                {!ok && (
-                  <>
-                    إجابتك: {answers[i] == null ? '—' : q.options[answers[i]!]} ·{' '}
-                  </>
-                )}
-                الصحيحة: <b>{q.options[q.answer]}</b>
-              </p>
-              <p className="muted sm-small">
-                {q.explain} ({SKILL_LABEL[q.skill]})
-              </p>
-            </li>
-          );
-        })}
-      </ol>
     </div>
   );
 }

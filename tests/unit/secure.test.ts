@@ -24,29 +24,31 @@ const owner = async () => {
 };
 
 describe('SECURE ME: the lesson content', () => {
-  it('follows the book: 7 stations in order, 8 pre-test and 10 post-test questions, 2 per station', () => {
+  it('follows the book and stays short: 7 stations in order, 2 pre-test and 5 post-test questions, one challenge per station', () => {
     expect(content.STATIONS.map((s) => s.n)).toEqual([1, 2, 3, 4, 5, 6, 7]);
-    expect(content.PRE_TEST).toHaveLength(8);
-    expect(content.POST_TEST).toHaveLength(10);
-    for (const s of content.STATIONS) expect(s.check).toHaveLength(2);
-    // the pre-test has two questions per skill (the paths depend on it)
-    const sc = content.skillScores(content.PRE_TEST, content.PRE_TEST.map(() => null));
-    for (const k of Object.values(sc)) expect(k.total).toBe(2);
+    expect(content.PRE_TEST).toHaveLength(2);
+    expect(content.POST_TEST).toHaveLength(5);
+    expect(content.POST_PASS).toBe(4);
+    expect(content.PICTURE_COUNT).toBe(2);
+    for (const s of content.STATIONS) {
+      expect(s.check.id).toBeTruthy();
+      expect(s.lines).toHaveLength(2);
+      expect(s.badge.length).toBeGreaterThan(2);
+    }
+    // the post-test covers all four skills
+    expect(new Set(content.POST_TEST.map((q) => q.skill)).size).toBe(4);
   });
   it('every question has a valid answer, a hint and an explanation, and ids are unique', () => {
-    const all = [...content.PRE_TEST, ...content.POST_TEST, ...content.STATIONS.flatMap((s) => s.check)];
+    const all = [...content.PRE_TEST, ...content.POST_TEST, ...content.STATIONS.map((s) => s.check)];
     expect(new Set(all.map((q) => q.id)).size).toBe(all.length);
     for (const q of all) {
       expect(q.answer).toBeGreaterThanOrEqual(0);
       expect(q.answer).toBeLessThan(q.options.length);
-      expect(q.hint.length).toBeGreaterThan(3);
       expect(q.explain.length).toBeGreaterThan(3);
     }
   });
-  it('paths: 2/2 enrich, 1/2 normal, 0/2 support', () => {
-    expect(content.pathFor(2, 2)).toBe('enrich');
-    expect(content.pathFor(1, 2)).toBe('normal');
-    expect(content.pathFor(0, 2)).toBe('support');
+  it('station challenges give a hint for a wrong first try', () => {
+    for (const s of content.STATIONS) expect(s.check.hint.length, s.id).toBeGreaterThan(3);
   });
   it('password strength: common and phone-like passwords are weak, the book example is strong', () => {
     for (const p of ['123456', 'password', 'qwerty', '0599123456', 'ahmad']) expect(content.strengthOf(p).level, p).toBe(1);
@@ -68,8 +70,8 @@ describe('SECURE ME: picture-password students', () => {
     await owner();
     const s = await local.addPictureStudent('  سارة   أحمد ');
     expect(s.displayName).toBe('سارة أحمد');
-    expect(s.starterPics).toHaveLength(3);
-    expect(new Set(s.starterPics).size).toBe(3);
+    expect(s.starterPics).toHaveLength(2);
+    expect(new Set(s.starterPics).size).toBe(2);
     await expect(local.addPictureStudent('سارة أحمد')).rejects.toThrow('موجود');
     const stored = JSON.parse(mem.get('ibrahi8m.accounts.v1')!).accounts.find((a: { displayName: string }) => a.displayName === 'سارة أحمد');
     expect(stored.role).toBe('student');
@@ -86,12 +88,12 @@ describe('SECURE ME: picture-password students', () => {
     const s = await local.addPictureStudent('محمد');
     local.logout();
     const pics = s.starterPics!;
-    await expect(local.pictureLogin(s.id, [pics[1], pics[0], pics[2]])).rejects.toThrow('غير صحيح');
+    await expect(local.pictureLogin(s.id, [pics[1], pics[0]])).rejects.toThrow('غير صحيح');
     const u = await local.pictureLogin(s.id, pics);
     expect(u.role).toBe('student');
     expect(local.currentUser()?.id).toBe(s.id);
     local.logout();
-    const wrong = local.PICTURE_IDS.filter((p) => !pics.includes(p)).slice(0, 3);
+    const wrong = local.PICTURE_IDS.filter((p) => !pics.includes(p)).slice(0, 2);
     for (let i = 0; i < 4; i++) await expect(local.pictureLogin(s.id, wrong)).rejects.toThrow('غير صحيح');
     await expect(local.pictureLogin(s.id, wrong)).rejects.toThrow('غير صحيح');
     await expect(local.pictureLogin(s.id, pics)).rejects.toThrow('محاولات كثيرة');
@@ -103,12 +105,12 @@ describe('SECURE ME: picture-password students', () => {
     local.logout();
     await local.pictureLogin(s.id, s.starterPics!);
     expect(local.usesStarterPictures()).toBe(true);
-    await expect(local.setOwnPictures(['sun', 'sun', 'cat'])).rejects.toThrow('دون تكرار');
-    await local.setOwnPictures(['moon', 'fish', 'house']);
+    await expect(local.setOwnPictures(['sun', 'sun'])).rejects.toThrow('دون تكرار');
+    await local.setOwnPictures(['moon', 'fish']);
     expect(local.usesStarterPictures()).toBe(false);
     local.logout();
     await expect(local.pictureLogin(s.id, s.starterPics!)).rejects.toThrow();
-    await local.pictureLogin(s.id, ['moon', 'fish', 'house']);
+    await local.pictureLogin(s.id, ['moon', 'fish']);
     // a student cannot list the class or add students
     expect(() => local.listClass()).toThrow('صلاحية');
     await expect(local.addPictureStudent('غريب')).rejects.toThrow('صلاحية');
@@ -120,7 +122,7 @@ describe('SECURE ME: picture-password students', () => {
     // forgotten pictures: the teacher gives new starter pictures
     const fresh = await local.resetStudentPictures(s.id);
     local.logout();
-    await expect(local.pictureLogin(s.id, ['moon', 'fish', 'house'])).rejects.toThrow();
+    await expect(local.pictureLogin(s.id, ['moon', 'fish'])).rejects.toThrow();
     await local.pictureLogin(s.id, fresh);
   });
 });
@@ -133,12 +135,12 @@ describe('SECURE ME: progress and moving results by QR', () => {
     const a = await local.addPictureStudent('أحمد');
     const b = await local.addPictureStudent('بلال');
     // the teacher previewing the journey writes a preview record
-    progress.updateMine((r) => (r.pre = { answers: [0, 0, 0, 0, 0, 0, 0, 0], at: 1 }));
+    progress.updateMine((r) => (r.pre = { answers: [0, 0], at: 1 }));
     local.logout();
     await session.signInWithPictures(a.id, a.starterPics!);
     progress.updateMine((r) => {
       r.pre = { answers: content.PRE_TEST.map((q) => q.answer), at: 2 };
-      r.stations.secrets = { done: true, correct: 2, at: 3 };
+      r.stations.secrets = { done: true, stars: 3, at: 3 };
     });
     expect(progress.myRecord()?.key).toBe(a.id);
     expect(() => progress.classRecords()).toThrow('للمعلم');
@@ -158,10 +160,10 @@ describe('SECURE ME: progress and moving results by QR', () => {
       key: 'x',
       name: 'يوسف',
       source: 'device' as const,
-      pre: { answers: [1, 1, 0, 2, 1, 2, 0, 1], at: 10 },
-      stations: { secrets: { done: true, correct: 2, at: 10 }, identity: { done: true, correct: 1, at: 10 } },
+      pre: { answers: [1, 0], at: 10 },
+      stations: { secrets: { done: true, stars: 3, at: 10 }, identity: { done: true, stars: 1, at: 10 } },
       games: { weak: 9 },
-      post: { answers: content.POST_TEST.map((q) => q.answer), score: 10, at: 10, attempts: 1 },
+      post: { answers: content.POST_TEST.map((q) => q.answer), score: 5, at: 10, attempts: 1 },
       tips: [],
       updatedAt: 10,
     };
@@ -170,8 +172,10 @@ describe('SECURE ME: progress and moving results by QR', () => {
     expect(code.length).toBeLessThan(400); // fits a QR code comfortably
     const back = progress.decodeRecord(code);
     expect(back.name).toBe('يوسف');
-    expect(back.post?.score).toBe(10);
-    expect(back.stations.identity?.correct).toBe(1);
+    expect(back.post?.score).toBe(5);
+    expect(back.stations.identity?.stars).toBe(1);
+    expect(back.stations.secrets?.stars).toBe(3);
+    expect(progress.totalStars(back as never)).toBe(4);
     expect(back.games.weak).toBe(9);
     expect(() => progress.decodeRecord('hello')).toThrow('ليس من نتائج');
     expect(progress.importRecord(code, 'qr').created).toBe(true);
@@ -179,7 +183,7 @@ describe('SECURE ME: progress and moving results by QR', () => {
     // an older copy does not overwrite a newer one
     const older = progress.encodeRecord({ ...rec, post: { ...rec.post, answers: rec.post.answers.map(() => 0), score: 0 }, updatedAt: 5 });
     progress.importRecord(older, 'qr');
-    expect(progress.classRecords()[0].post?.score).toBe(10);
+    expect(progress.classRecords()[0].post?.score).toBe(5);
     // a student cannot import
     const s = await local.addPictureStudent('طارق');
     await session.signOut();

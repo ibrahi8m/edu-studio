@@ -81,7 +81,7 @@ export function Guard({ size = 120, mood = 'happy', className = '', style }: { s
 
 function Frame({ children, label, bg = '#e8f3ff' }: { children: React.ReactNode; label: string; bg?: string }) {
   return (
-    <svg className="sm-scene" viewBox="0 0 320 200" role="img" aria-label={label}>
+    <svg className="sm-scene-svg" viewBox="0 0 320 200" role="img" aria-label={label}>
       <rect width="320" height="200" rx="22" fill={bg} />
       <g opacity=".5" fill={C.white}>
         <circle cx="40" cy="36" r="14" />

@@ -9,6 +9,7 @@ import { OBJECTIVES, POST_PASS, POST_TEST, PRE_TEST, SKILLS, STATIONS, PICTURE_L
 import { deleteRecord, encodeRecord, importRecord, journeyPercent, stationsDone, useClassRecords, type StudentRecord } from './progress';
 import { Guard, PictureIcon } from './art';
 import { Stars } from './ui';
+import { STATION_ICON, ThingIcon } from './icons';
 
 /* ───────── data ───────── */
 
@@ -38,7 +39,7 @@ function useClass(): { rows: Row[]; refresh: () => void } {
 }
 
 const pct = (x: { right: number; total: number }) => (x.total ? x.right / x.total : 0);
-const level = (v: number | null) => (v == null ? 'none' : v >= 0.8 ? 'high' : v >= 0.5 ? 'mid' : 'low');
+const starLevel = (v: number | null) => (v == null ? 'none' : v >= 3 ? 'high' : v === 2 ? 'mid' : 'low');
 function skillPct(rec: StudentRecord | undefined, which: 'pre' | 'post'): Record<Skill, number | null> {
   const t = which === 'pre' ? rec?.pre : rec?.post;
   const qs = which === 'pre' ? PRE_TEST : POST_TEST;
@@ -55,11 +56,11 @@ export function ClassDashboard() {
   const started = rows.filter((r) => r.rec?.pre).length;
   const finished = rows.filter((r) => r.rec?.post).length;
   const mastered = rows.filter((r) => (r.rec?.post?.score ?? 0) >= POST_PASS).length;
-  const classSkill = SKILLS.map((s) => {
-    const vals = rows.map((r) => skillPct(r.rec, r.rec?.post ? 'post' : 'pre')[s.id]).filter((v): v is number => v != null);
-    return { skill: s, avg: vals.length ? vals.reduce((a, b) => a + b, 0) / vals.length : null };
+  const stationAvg = STATIONS.map((st) => {
+    const vals = rows.map((r) => r.rec?.stations[st.id]).filter((x) => x?.done).map((x) => x!.stars);
+    return { st, n: vals.length, avg: vals.length ? vals.reduce((x, y) => x + y, 0) / vals.length : null };
   });
-  const weakest = classSkill.filter((c) => c.avg != null).sort((a, b) => a.avg! - b.avg!)[0];
+  const weakest = stationAvg.filter((c) => c.avg != null).sort((x, y) => x.avg! - y.avg!)[0];
   return (
     <div className="page sm-teacher" data-testid="page-class-dashboard">
       <header className="page-header sm-t-head">
@@ -67,7 +68,7 @@ export function ClassDashboard() {
         <div>
           <h1>لوحة الصف</h1>
           <p className="page-subtitle">
-            أهلًا {user?.displayName}. هنا ترى مستوى كل طالب في كل مهارة، قبل الرحلة وبعدها.
+            أهلًا {user?.displayName}. هنا ترى نجوم كل طالب في كل محطة، ونتيجته قبل الرحلة وبعدها.
           </p>
         </div>
       </header>
@@ -77,9 +78,9 @@ export function ClassDashboard() {
         <Stat label="أنهوا الاختبار البعدي" value={finished} testId="stat-post" />
         <Stat label={`أتقنوا (${POST_PASS}+ من ${POST_TEST.length})`} value={mastered} testId="stat-mastery" />
       </div>
-      {weakest && weakest.avg! < 0.8 && (
+      {weakest && weakest.avg! < 2.5 && (
         <p className="sm-box is-support" data-testid="class-weakest">
-          المهارة التي يحتاج الصف مراجعتها: <b>{weakest.skill.label}</b> (متوسط {Math.round(weakest.avg! * 100)}%). راجع المحطات المرتبطة بها مع الصف.
+          المحطة التي يحتاج الصف مراجعتها: <b>{weakest.st.n}. {weakest.st.title}</b> (متوسط {weakest.avg!.toFixed(1)} من 3 نجوم). راجعها مع الصف ({weakest.st.page}).
         </p>
       )}
       {!rows.length ? (
@@ -92,49 +93,45 @@ export function ClassDashboard() {
         </section>
       ) : (
         <section className="card sm-heat-wrap">
-          <h2 className="card-title">الخريطة الحرارية: الطلاب × المهارات</h2>
-          <p className="muted sm-small">كل خلية: قبلي ← بعدي. أخضر: متقن (80% فأكثر) · أصفر: متوسط · أحمر: يحتاج دعمًا · رمادي: لم يُنفَّذ.</p>
+          <h2 className="card-title">الخريطة الحرارية: الطلاب × المحطات</h2>
+          <p className="muted sm-small">كل خلية: نجوم الطالب في المحطة. أخضر: 3 · أصفر: 2 · أحمر: 1 · رمادي: لم تُنجز. القبلي من {PRE_TEST.length} والبعدي من {POST_TEST.length}.</p>
           <div className="sm-heat-scroll">
             <table className="sm-heat" data-testid="heatmap">
               <thead>
                 <tr>
                   <th scope="col">الطالب</th>
-                  {SKILLS.map((s) => (
-                    <th key={s.id} scope="col">
-                      {s.short}
+                  <th scope="col">القبلي</th>
+                  {STATIONS.map((st) => (
+                    <th key={st.id} scope="col" title={st.title}>
+                      <ThingIcon id={STATION_ICON[st.id]} size={26} label={`${st.n}. ${st.title}`} />
                     </th>
                   ))}
-                  <th scope="col">المحطات</th>
                   <th scope="col">البعدي</th>
                 </tr>
               </thead>
               <tbody>
                 {rows.map((r) => {
-                  const pre = skillPct(r.rec, 'pre');
-                  const post = skillPct(r.rec, 'post');
+                  const preScore = r.rec?.pre ? r.rec.pre.answers.filter((x, i) => x === PRE_TEST[i].answer).length : null;
                   return (
                     <tr key={r.key} data-testid="heat-row">
                       <th scope="row">
                         <Link to={`/class/${encodeURIComponent(r.key)}`}>{r.name}</Link>
                         {r.rec && r.rec.source !== 'device' && <span className="sm-src">{r.rec.source === 'qr' ? 'QR' : 'ملف'}</span>}
                       </th>
-                      {SKILLS.map((s) => (
-                        <td key={s.id}>
-                          <span className={`sm-cell is-${level(pre[s.id])}`} title={`قبلي ${pre[s.id] == null ? '—' : Math.round(pre[s.id]! * 100) + '%'}`}>
-                            {pre[s.id] == null ? '—' : Math.round(pre[s.id]! * 100)}
-                          </span>
-                          <span className="sm-arrow" aria-hidden="true">
-                            ←
-                          </span>
-                          <span className={`sm-cell is-${level(post[s.id])}`} title={`بعدي ${post[s.id] == null ? '—' : Math.round(post[s.id]! * 100) + '%'}`}>
-                            {post[s.id] == null ? '—' : Math.round(post[s.id]! * 100)}
-                          </span>
-                        </td>
-                      ))}
+                      <td>{preScore == null ? '—' : `${preScore}/${PRE_TEST.length}`}</td>
+                      {STATIONS.map((st) => {
+                        const x = r.rec?.stations[st.id];
+                        return (
+                          <td key={st.id}>
+                            <span className={`sm-cell is-${starLevel(x?.done ? x.stars : null)}`} title={x?.done ? `${x.stars} نجوم` : 'لم تُنجز'}>
+                              {x?.done ? '★'.repeat(x.stars) : '—'}
+                            </span>
+                          </td>
+                        );
+                      })}
                       <td>
-                        {stationsDone(r.rec ?? null)}/{STATIONS.length}
+                        <span className={`sm-cell is-${r.rec?.post ? (r.rec.post.score >= POST_PASS ? 'high' : 'low') : 'none'}`}>{r.rec?.post ? `${r.rec.post.score}/${POST_TEST.length}` : '—'}</span>
                       </td>
-                      <td>{r.rec?.post ? `${r.rec.post.score}/${POST_TEST.length}` : '—'}</td>
                     </tr>
                   );
                 })}
@@ -207,7 +204,7 @@ export function ClassListPage() {
     <div className="page sm-teacher" data-testid="page-class">
       <header className="page-header">
         <h1>طلاب صفّي</h1>
-        <p className="page-subtitle">كل طالب يدخل باسمه و3 صور. اطبع البطاقات ووزّعها، وفي المحطة السادسة يختار كل طالب صوره الخاصة.</p>
+        <p className="page-subtitle">كل طالب يدخل باسمه وصورتين. اطبع البطاقات ووزّعها، وفي المحطة السادسة يختار كل طالب صوره الخاصة.</p>
       </header>
       <section className="card sm-no-print">
         <label className="field">
@@ -342,7 +339,7 @@ export function StudentDetailPage() {
             <ol className="sm-detail-stations">
               {STATIONS.map((s) => (
                 <li key={s.id}>
-                  {s.n}. {s.title}: {rec.stations[s.id]?.done ? <Stars n={rec.stations[s.id]!.correct} /> : <span className="muted">لم تُنجز</span>}
+                  {s.n}. {s.title}: {rec.stations[s.id]?.done ? <Stars n={rec.stations[s.id]!.stars} /> : <span className="muted">لم تُنجز</span>}
                 </li>
               ))}
             </ol>
@@ -600,7 +597,7 @@ export function TeacherGuidePage() {
       <section className="card">
         <h2 className="card-title">مفتاح أسئلة المحطات</h2>
         <ol className="sm-keys">
-          {STATIONS.flatMap((s) => s.check.map((q) => ({ ...q, text: `(${s.n}) ${q.text}` }))).map(keyRow)}
+          {STATIONS.map((s) => ({ ...s.check, text: `(${s.n}) ${s.check.text}` })).map(keyRow)}
         </ol>
       </section>
     </div>

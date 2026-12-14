@@ -323,10 +323,10 @@ export async function registerLocal(input: { username: string; password: string 
 /* ───────── SECURE ME: class list and picture passwords ───────── */
 
 export const PICTURE_IDS = ['sun', 'moon', 'star', 'tree', 'flower', 'cat', 'fish', 'bird', 'apple', 'ball', 'car', 'house'];
-const PIC_LEN = 3;
+const PIC_LEN = 2;
 
 function checkPicks(picks: string[]): string | null {
-  if (!Array.isArray(picks) || picks.length !== PIC_LEN) return `اختر ${PIC_LEN} صور.`;
+  if (!Array.isArray(picks) || picks.length !== PIC_LEN) return 'اختر صورتين.';
   if (picks.some((p) => !PICTURE_IDS.includes(p))) return 'صورة غير معروفة.';
   if (new Set(picks).size !== picks.length) return 'اختر صورًا مختلفة، دون تكرار.';
   return null;
