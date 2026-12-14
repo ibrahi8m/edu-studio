@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowRight, Crown, Maximize2, Play, RotateCcw, Timer } from 'lucide-react';
 import { POST_TEST, PRE_TEST, STATIONS, TIP_STATEMENTS, shuffled } from './content';
-import { Tatreez, TeacherArt } from './art';
+import { Tatreez, TeamPhoto } from './art';
 import { confetti, play } from './fx';
 
 /* ───────── معركة الصف: a projector game for the whole class, on the teacher's device ───────── */
@@ -152,7 +152,7 @@ export function BattlePage() {
       {phase === 'setup' && (
         <section className="sm-bt-setup">
           <div className="sm-bt-intro">
-            <TeacherArt size={170} />
+            <TeamPhoto size={170} />
             <div>
               <h1>معركة الصف</h1>
               <p>اعرضها على البروجكتر. الصف فريقان، والفريق الذي يجيب صحيحًا يبني طابقًا في قلعته. القلعة الأعلى تفوز!</p>

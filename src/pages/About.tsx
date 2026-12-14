@@ -1,4 +1,4 @@
-import { TeacherArt } from '../secure/art';
+import { TeamPhoto } from '../secure/art';
 import { Link } from 'react-router-dom';
 import { ArrowLeft, BookOpen, Compass, GraduationCap, Lock, Target, WifiOff } from 'lucide-react';
 import { PROJECT_INFO } from '../app/project';
@@ -20,7 +20,7 @@ export function About() {
     <div className="page" data-testid="page-about">
       <section className="about-hero">
         <div className="about-portrait">
-          <TeacherArt size={200} />
+          <TeamPhoto size={200} />
         </div>
         <div className="about-text">
           <span className="about-kicker">{PROJECT_INFO.ownerLabel}</span>

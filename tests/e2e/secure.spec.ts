@@ -38,14 +38,14 @@ async function answerAll(page: Page, bank: Question[]) {
 }
 const STATIONS = ['secrets', 'identity', 'keys', 'alibaba', 'factory', 'pictures', 'message'];
 
+/** The teacher adds names to his class (name only: the student claims the name later). */
 async function addStudents(page: Page, names: string[]) {
   await page.goto('./#/class');
   await expect(page.getByTestId('page-class')).toBeVisible();
+  const before = await page.getByTestId('class-student').count();
   await page.getByTestId('add-names').fill(names.join('\n'));
   await page.getByTestId('add-students').click();
-  await expect(page.getByTestId('class-student')).toHaveCount(names.length, { timeout: 20000 });
-  const store = JSON.parse((await page.evaluate(() => localStorage.getItem('ibrahi8m.accounts.v1')))!);
-  return Object.fromEntries(names.map((n) => [n, store.accounts.find((a: { displayName: string }) => a.displayName === n).starterPics as string[]]));
+  await expect(page.getByTestId('class-student')).toHaveCount(before + names.length, { timeout: 20000 });
 }
 
 async function logoutAny(page: Page) {
@@ -53,12 +53,26 @@ async function logoutAny(page: Page) {
   await page.reload();
 }
 
-async function studentLogin(page: Page, name: string, pics: string[]) {
+/**
+ * A student enters by himself: the first time he writes the name the teacher added and gets his card;
+ * after that he taps his saved card on this device.
+ */
+async function studentLogin(page: Page, name: string, avatar = 'fox') {
   await logoutAny(page);
-  await page.goto('./#/student-login');
-  await page.getByTestId('roster-name').filter({ hasText: name }).click();
-  for (const p of pics) await page.getByTestId(`pic-${p}`).click();
-  await page.getByTestId('pad-submit').click();
+  await page.goto('./#/start');
+  await expect(page.getByTestId('page-join')).toBeVisible();
+  const saved = page.getByTestId('join-agent').filter({ hasText: name });
+  if (await saved.count()) {
+    await saved.first().click();
+  } else {
+    await page.getByTestId('join-name').fill(name);
+    await page.getByTestId('join-next').click();
+    await expect(page.getByTestId('join-found')).toContainText(TEST_ADMIN.displayName);
+    await page.getByTestId(`avatar-${avatar}`).click();
+    await page.getByTestId('join-print').click();
+    await expect(page.getByTestId('card-teacher').last()).toContainText(TEST_ADMIN.displayName);
+    await page.getByTestId('join-enter').click();
+  }
   await expect(page.getByTestId('page-journey')).toBeVisible();
 }
 
@@ -159,21 +173,38 @@ async function noHorizontalScroll(page: Page, what: string) {
   expect(over, `${what}: horizontal overflow`).toBeLessThanOrEqual(1);
 }
 
-test('teacher: empty class, add students, printable picture cards; duplicate names refused', async ({ page }) => {
+test('teacher: empty class, add names; duplicate names refused; a student claims his name and the teacher sees him joined', async ({ page }) => {
   await page.goto('./#/');
   await expect(page.getByTestId('page-class-dashboard')).toBeVisible();
   await expect(page.getByTestId('class-empty')).toBeVisible();
-  const pics = await addStudents(page, ['سارة أحمد', 'محمد خالد']);
-  expect(pics['سارة أحمد']).toHaveLength(2);
-  await expect(page.getByTestId('class-student').first().locator('ol li')).toHaveCount(2);
+  await addStudents(page, ['سارة أحمد', 'محمد خالد']);
   await page.getByTestId('add-names').fill('سارة أحمد');
   await page.getByTestId('add-students').click();
   await expect(page.getByTestId('add-error')).toContainText('موجود');
   await noHorizontalScroll(page, 'class');
+  // spelling differences (hamza, ة/ه) still find the teacher's name
+  await logoutAny(page);
+  await page.goto('./#/start');
+  await page.getByTestId('join-name').fill('ساره احمد');
+  await page.getByTestId('join-next').click();
+  await expect(page.getByTestId('join-found')).toContainText('سارة أحمد');
+  await page.getByTestId('avatar-panda').click();
+  await page.getByTestId('join-print').click();
+  await page.getByTestId('join-enter').click();
+  await expect(page.getByTestId('hq-teacher')).toContainText(TEST_ADMIN.displayName);
+  // a second student cannot take the same name again
+  await logoutAny(page);
+  await page.goto('./#/start');
+  await page.getByTestId('join-name').fill('سارة أحمد');
+  await page.getByTestId('join-next').click();
+  await expect(page.getByTestId('join-error')).toBeVisible();
+  await teacherLogin(page);
+  await page.goto('./#/class');
+  await expect(page.getByTestId('class-student')).toHaveCount(2);
 });
 
 test('cover: signed-out visitors land on the cover and start the mission from it', async ({ page }) => {
-  await addStudents(page, ['نور سامي']);
+  await page.goto('./#/');
   await logoutAny(page);
   await page.goto('./#/');
   await expect(page.getByTestId('page-cover')).toBeVisible();
@@ -206,7 +237,7 @@ test('join: a student writes a name, picks a character, gets a printed card and 
   // the same name is refused, the saved guardian continues
   await page.getByTestId('join-name').fill('ليان يوسف');
   await page.getByTestId('join-next').click();
-  await expect(page.getByTestId('join-error')).toContainText('موجود');
+  await expect(page.getByTestId('join-error')).toContainText('له بطاقة');
   await page.getByTestId('join-agent').filter({ hasText: 'ليان يوسف' }).click();
   await expect(page.getByTestId('page-journey')).toBeVisible();
   // a student cannot open teacher pages
@@ -216,8 +247,8 @@ test('join: a student writes a name, picks a character, gets a printed card and 
 
 test('journey: two-question gate, a real station game with a hint, stars on the map, progress kept offline', async ({ page, context }) => {
   test.setTimeout(120_000);
-  const pics = await addStudents(page, ['سارة أحمد']);
-  await studentLogin(page, 'سارة أحمد', pics['سارة أحمد']);
+  await addStudents(page, ['سارة أحمد']);
+  await studentLogin(page, 'سارة أحمد');
   await page.getByTestId('journey-next').click();
   await expect(page.getByTestId('page-pre')).toBeVisible();
   await answerAll(page, PRE_TEST);
@@ -262,18 +293,14 @@ test('journey: two-question gate, a real station game with a hint, stars on the 
 });
 
 test('one shared device: two students keep separate progress; a student cannot open teacher pages', async ({ page }) => {
-  const pics = await addStudents(page, ['أحمد علي', 'بيسان محمود']);
-  await studentLogin(page, 'أحمد علي', pics['أحمد علي']);
+  await addStudents(page, ['أحمد علي', 'بيسان محمود']);
+  await studentLogin(page, 'أحمد علي');
   await doPre(page);
   await seedStations(page, ['secrets']);
   await page.goto('./#/learn');
   await page.getByTestId('logout').click();
   await expect(page.getByTestId('page-join')).toBeVisible();
-  await page.goto('./#/student-login');
-  await page.getByTestId('roster-name').filter({ hasText: 'بيسان محمود' }).click();
-  for (const p of pics['بيسان محمود']) await page.getByTestId(`pic-${p}`).click();
-  await page.getByTestId('pad-submit').click();
-  await expect(page.getByTestId('page-journey')).toBeVisible();
+  await studentLogin(page, 'بيسان محمود', 'owl');
   await expect(page.getByTestId('journey-next')).toContainText('ابدأ المهمة'); // her own, empty journey
   for (const r of ['/', '/class', '/receive', '/guide', '/users', '/ai-studio']) {
     await page.goto(`./#${r}`);
@@ -281,23 +308,22 @@ test('one shared device: two students keep separate progress; a student cannot o
   }
 });
 
-test('station 6: the student chooses their own pictures and signs in with them; the teacher card hides them', async ({ page }) => {
-  const pics = await addStudents(page, ['رهف سمير']);
-  await studentLogin(page, 'رهف سمير', pics['رهف سمير']);
+test('station 6: a guardian plays the picture password game; the teacher sees him in the class', async ({ page }) => {
+  await addStudents(page, ['رهف سمير']);
+  await studentLogin(page, 'رهف سمير');
   await doPre(page);
   await seedStations(page, ['secrets', 'identity', 'keys', 'alibaba', 'factory']);
   await playStation(page, 'pictures');
-  await studentLogin(page, 'رهف سمير', ['moon', 'fish']);
+  await studentLogin(page, 'رهف سمير'); // back in with the saved card
   await teacherLogin(page);
   await page.goto('./#/class');
-  await expect(page.getByTestId('class-student').filter({ hasText: 'رهف سمير' })).toContainText('اختار صوره الخاصة');
-  await expect(page.getByTestId('class-student').filter({ hasText: 'رهف سمير' }).locator('ol')).toHaveCount(0);
+  await expect(page.getByTestId('class-student').filter({ hasText: 'رهف سمير' })).toBeVisible();
 });
 
 test('full journey to the certificate; the teacher sees it on the heat map and receives a QR result from another device', async ({ page }) => {
   test.setTimeout(240_000);
-  const pics = await addStudents(page, ['سلمى حسن']);
-  await studentLogin(page, 'سلمى حسن', pics['سلمى حسن']);
+  await addStudents(page, ['سلمى حسن']);
+  await studentLogin(page, 'سلمى حسن');
   await doPre(page);
   for (const id of STATIONS) await playStation(page, id);
   await page.goto('./#/learn/games');
@@ -386,4 +412,41 @@ test('class battle, voices page and the scam hunter work', async ({ page }) => {
   await expect(page.getByTestId('scam-count')).toContainText('5/5');
   await page.getByTestId('scam-next').click();
   await expect(page.getByTestId('scam-count')).toContainText('0/5');
+});
+
+test('intro and cover first: a new visit opens the intro, skip goes to the cover, which offers to continue', async ({ page }) => {
+  await page.goto('./#/');
+  await expect(page.getByTestId('page-class-dashboard')).toBeVisible();
+  await page.evaluate(() => {
+    localStorage.setItem('secureme.prefs.v1', JSON.stringify({ intro: true }));
+    sessionStorage.clear();
+  });
+  await page.goto('./#/class');
+  await page.reload();
+  await expect(page.getByTestId('intro')).toBeVisible();
+  await expect(page.getByTestId('intro-start')).toBeVisible();
+  await page.getByTestId('intro-skip').click();
+  await expect(page.getByTestId('intro')).toHaveCount(0);
+  await expect(page.getByTestId('page-cover')).toBeVisible();
+  await noHorizontalScroll(page, 'cover');
+  await page.getByTestId('cover-continue').click();
+  await expect(page.getByTestId('page-class-dashboard')).toBeVisible();
+  // once per visit: a reload in the same tab does not bring it back
+  await page.reload();
+  await expect(page.getByTestId('page-class-dashboard')).toBeVisible();
+  await expect(page.getByTestId('intro')).toHaveCount(0);
+});
+
+test('student settings: font size, page colour and calm motion apply at once and are kept', async ({ page }) => {
+  await addStudents(page, ['تالا ماهر']);
+  await studentLogin(page, 'تالا ماهر');
+  await page.getByTestId('settings-open').click();
+  await expect(page.getByTestId('settings-panel')).toBeVisible();
+  await page.getByTestId('set-page').getByRole('radio').nth(3).click();
+  await page.getByTestId('set-font-size').getByRole('radio').nth(2).click();
+  await noHorizontalScroll(page, 'settings');
+  await page.getByTestId('settings-close').click();
+  await expect(page.locator('[data-page="contrast"]')).toHaveCount(1);
+  await page.reload();
+  await expect(page.locator('[data-page="contrast"]')).toHaveCount(1);
 });

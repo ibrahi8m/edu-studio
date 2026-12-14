@@ -204,3 +204,52 @@ describe('shuffled questions', () => {
     }
   });
 });
+
+describe('spoken text (tashkeel)', () => {
+  it('has a tashkeel line for every voice line, with the same letters', async () => {
+    const { VOICE_LINES } = await import('../../src/secure/voice');
+    const { SPEAK, REWORDED, stripHarakat } = await import('../../src/secure/speak');
+    const letters = (s: string) => stripHarakat(s).replace(/[^ء-ي]/g, '');
+    for (const l of VOICE_LINES) {
+      expect(SPEAK[l.id], l.id).toBeTruthy();
+      expect(/[ً-ْ]/.test(SPEAK[l.id]), l.id).toBe(true);
+      if (!REWORDED.has(l.id)) expect(letters(SPEAK[l.id]), l.id).toBe(letters(l.text));
+    }
+  });
+  it('reads numbers and symbols as words', async () => {
+    const { forSpeech, numberWords } = await import('../../src/secure/speak');
+    expect(numberWords('7')).toBe('سَبْعَة');
+    expect(numberWords('25')).toBe('خَمْسَة وَعِشْرُون');
+    expect(numberWords('123456').split('، ')).toHaveLength(6);
+    expect(forSpeech('حصلت على 3 نجوم ⭐')).toBe('حصلت على ثَلاثَة نجوم');
+    expect(forSpeech('أ ← ب')).toContain('ثُمَّ');
+  });
+});
+
+describe('SECURE ME: several teachers', () => {
+  beforeEach(() => mem.clear());
+  it('each teacher sees only his own students, the admin sees all; a student claims the name his teacher added', async () => {
+    await owner();
+    await local.createAccount({ username: 'huda', displayName: 'هدى', password: 'Teach-pass-1', role: 'teacher' });
+    await local.addClassStudent('سارة أحمد');
+    local.logout();
+    await local.login('huda', 'Teach-pass-1');
+    await local.addClassStudent('سارة أحمد'); // the same name in another class is fine
+    await local.addClassStudent('عمر');
+    expect(local.listMembers().map((m) => m.displayName).sort()).toEqual(['سارة أحمد', 'عمر']);
+    expect(local.listMembers().every((m) => m.teacherName === 'هدى')).toBe(true);
+    const owners = local.findStudents('ساره احمد');
+    expect(owners).toHaveLength(2);
+    const notMine = owners.find((m) => m.teacherName === 'المعلم')!;
+    expect(() => local.removeMember(notMine.id)).toThrow();
+    local.logout();
+    await local.login('owner', 'Owner-pass-1');
+    expect(local.listMembers()).toHaveLength(3);
+    local.logout();
+    const mine = local.findStudents('عمر')[0];
+    const { agent } = local.claimStudent(mine.id, 'lion', '#16b8c9');
+    expect(agent.teacherName).toBe('هدى');
+    expect(local.findStudents('عمر')[0].claimed).toBe(true);
+    expect(() => local.claimStudent(mine.id, 'fox', '#000')).toThrow();
+  });
+});

@@ -78,8 +78,16 @@ export async function signInWithPictures(id: string, picks: string[]): Promise<C
 }
 
 /** SECURE ME: a new guardian from the cover (always a student, local only). */
-export async function joinAsAgent(name: string, avatar: string, color: string) {
-  const r = await local.createAgent(name, avatar, color);
+export async function joinAsAgent(name: string, avatar: string, color: string, teacherId?: string) {
+  const r = await local.createAgent(name, avatar, color, teacherId);
+  if (getMode() !== 'local') setMode('local');
+  emit({ mode: 'local', user: r.user, expired: false, checking: false });
+  return r;
+}
+
+/** SECURE ME: a student the teacher added gets their guardian card. */
+export function claimAsStudent(id: string, avatar: string, color: string) {
+  const r = local.claimStudent(id, avatar, color);
   if (getMode() !== 'local') setMode('local');
   emit({ mode: 'local', user: r.user, expired: false, checking: false });
   return r;

@@ -1,13 +1,13 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import jsQR from 'jsqr';
-import { Camera, CameraOff, Download, FileUp, Printer, RefreshCw, ScanLine, Trash2, Upload, UserPlus, Users } from 'lucide-react';
+import { Camera, CameraOff, Download, FileUp, Printer, ScanLine, Trash2, Upload, UserPlus, Users } from 'lucide-react';
 import * as local from '../auth/local';
 import { useAuth } from '../auth/session';
 import { useToast } from '../app/Toasts';
-import { OBJECTIVES, POST_PASS, POST_TEST, PRE_TEST, SKILLS, STATIONS, PICTURE_LABEL, skillScores, type PictureId, type Skill } from './content';
+import { OBJECTIVES, POST_PASS, POST_TEST, PRE_TEST, SKILLS, STATIONS, skillScores, type Skill } from './content';
 import { deleteRecord, encodeRecord, importRecord, journeyPercent, stationsDone, totalStars, useClassRecords, type StudentRecord } from './progress';
-import { AgentAvatar, Guard, PictureIcon } from './art';
+import { AgentAvatar, Guard } from './art';
 import { Stars } from './ui';
 import { STATION_COLOR, STATION_ICON, ThingIcon } from './icons';
 
@@ -16,25 +16,29 @@ import { STATION_COLOR, STATION_ICON, ThingIcon } from './icons';
 interface Row {
   key: string;
   name: string;
-  account?: local.ClassStudent;
+  teacher?: string;
+  account?: local.ClassMember;
   rec?: StudentRecord;
 }
 
 function useClass(): { rows: Row[]; refresh: () => void } {
   const records = useClassRecords();
   const [tick, setTick] = useState(0);
-  const students = useMemo(() => {
+  const { students, mine } = useMemo(() => {
     try {
-      return local.listClass();
+      return { students: local.listMembers(), mine: local.myStudentIds() };
     } catch {
-      return [];
+      return { students: [], mine: new Set<string>() };
     }
   }, [tick]); // eslint-disable-line react-hooks/exhaustive-deps
   const rows = useMemo(() => {
-    const out: Row[] = students.map((s) => ({ key: s.id, name: s.displayName, account: s, rec: records.find((r) => r.key === s.id) }));
-    records.filter((r) => !students.some((s) => s.id === r.key)).forEach((r) => out.push({ key: r.key, name: r.name, rec: r }));
+    const out: Row[] = students.map((s) => ({ key: s.id, name: s.displayName, teacher: s.teacherName, account: s, rec: records.find((r) => r.key === s.id) }));
+    // results from other devices (QR or file) and older records: the admin sees them all, a teacher only their own
+    records
+      .filter((r) => !students.some((s) => s.id === r.key) && (mine === null || mine.has(r.key) || r.key.startsWith('ext:')))
+      .forEach((r) => out.push({ key: r.key, name: r.name, rec: r }));
     return out.sort((a, b) => a.name.localeCompare(b.name, 'ar'));
-  }, [students, records]);
+  }, [students, records, mine]);
   return { rows, refresh: () => setTick((t) => t + 1) };
 }
 
@@ -53,6 +57,7 @@ function skillPct(rec: StudentRecord | undefined, which: 'pre' | 'post'): Record
 export function ClassDashboard() {
   const { rows } = useClass();
   const { user } = useAuth();
+  const admin = user?.role === 'admin';
   const started = rows.filter((r) => r.rec?.pre).length;
   const finished = rows.filter((r) => r.rec?.post).length;
   const mastered = rows.filter((r) => (r.rec?.post?.score ?? 0) >= POST_PASS).length;
@@ -116,6 +121,7 @@ export function ClassDashboard() {
                     <tr key={r.key} data-testid="heat-row">
                       <th scope="row">
                         <Link to={`/class/${encodeURIComponent(r.key)}`}>{r.name}</Link>
+                        {admin && r.teacher && <small className="sm-heat-teacher">أ. {r.teacher}</small>}
                         {r.rec && r.rec.source !== 'device' && <span className="sm-src">{r.rec.source === 'qr' ? 'QR' : 'ملف'}</span>}
                       </th>
                       <td>{preScore == null ? '—' : `${preScore}/${PRE_TEST.length}`}</td>
@@ -169,60 +175,22 @@ function Stat({ label, value, testId }: { label: string; value: number; testId: 
 
 /* ───────── طلاب صفّي: add students and print their picture cards ───────── */
 
-function AgentsSection() {
-  const [agents, setAgents] = useState(() => local.listAgents());
-  const records = useClassRecords();
-  if (!agents.length)
-    return (
-      <section className="card" data-testid="agents-empty">
-        <h2 className="card-title">حرّاس هذا الجهاز</h2>
-        <p className="muted">لم ينضم أحد بعد. من الغلاف: «ابدأ المهمة» ← اكتب اسمك ← اختر شخصيتك.</p>
-      </section>
-    );
-  return (
-    <section className="card" data-testid="agents">
-      <h2 className="card-title">حرّاس هذا الجهاز ({agents.length})</h2>
-      <ul className="sm-agents">
-        {agents.map((a) => {
-          const rec = records.find((r) => r.key === a.id);
-          return (
-            <li key={a.id} data-testid="agent-row">
-              <AgentAvatar id={a.avatar} color={a.color} size={52} />
-              <span className="t">
-                <b>{a.displayName}</b>
-                <small dir="ltr">#{String(a.no).padStart(4, '0')}</small>
-              </span>
-              <span className="s">
-                ★ {totalStars(rec ?? null)} · {stationsDone(rec ?? null)}/{STATIONS.length}
-              </span>
-              <Link className="btn btn-ghost btn-sm" to={`/class/${encodeURIComponent(a.id)}`}>
-                التفاصيل
-              </Link>
-              <button
-                type="button"
-                className="btn btn-danger-ghost btn-sm"
-                onClick={() => {
-                  local.removeAgent(a.id);
-                  setAgents(local.listAgents());
-                }}
-              >
-                حذف
-              </button>
-            </li>
-          );
-        })}
-      </ul>
-    </section>
-  );
-}
-
 export function ClassListPage() {
   const toast = useToast();
-  const { rows, refresh } = useClass();
+  const { user } = useAuth();
+  const admin = user?.role === 'admin';
+  const records = useClassRecords();
+  const [tick, setTick] = useState(0);
+  const members = useMemo(() => {
+    try {
+      return local.listMembers();
+    } catch {
+      return [];
+    }
+  }, [tick]); // eslint-disable-line react-hooks/exhaustive-deps
   const [names, setNames] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
-  const students = rows.filter((r) => r.account);
   const add = async () => {
     const list = names
       .split(/\n|،|,/)
@@ -235,7 +203,7 @@ export function ClassListPage() {
     const fails: string[] = [];
     for (const n of list) {
       try {
-        await local.addPictureStudent(n);
+        await local.addClassStudent(n);
         ok++;
       } catch (e) {
         fails.push(`${n}: ${e instanceof Error ? e.message : 'تعذّرت الإضافة'}`);
@@ -243,87 +211,92 @@ export function ClassListPage() {
     }
     setBusy(false);
     setNames('');
-    refresh();
-    if (ok) toast({ message: `أُضيف ${ok} من الطلاب.`, tone: "success" });
+    setTick((t) => t + 1);
+    if (ok) toast({ message: `أُضيف ${ok} من الطلاب.`, tone: 'success' });
     if (fails.length) setError(fails.join(' · '));
   };
+  const joined = members.filter((m) => m.joined).length;
   return (
     <div className="page sm-teacher" data-testid="page-class">
       <header className="page-header">
-        <h1>طلاب صفّي</h1>
-        <p className="page-subtitle">الطلاب ينضمّون بأنفسهم من الغلاف: يكتب الطالب اسمه ويختار شخصيته فتُطبع له بطاقة حارس. ويمكنك أيضًا إضافة طلاب بالصور.</p>
+        <div>
+          <h1>{admin ? 'كل الطلاب' : 'طلاب صفّي'}</h1>
+          <p className="page-subtitle">
+            أضف أسماء طلابك. الطالب يدخل من الغلاف: «ابدأ المهمة» ← يكتب اسمه ← يتعرّف عليه البرنامج ويطبع بطاقته. ويمكن لأي طالب أن ينضم بنفسه أيضًا.
+          </p>
+        </div>
       </header>
-      <AgentsSection />
-      <section className="card sm-no-print">
+      <section className="card">
         <label className="field">
           <span className="field-label">أسماء الطلاب (اسم في كل سطر):</span>
           <textarea className="input" rows={3} value={names} onChange={(e) => setNames(e.target.value)} placeholder={'سارة أحمد\nمحمد خالد'} data-testid="add-names" />
         </label>
         {error && (
-          <p className="auth-error" role="alert" data-testid="add-error">
+          <p className="field-error" role="alert" data-testid="add-error">
             {error}
           </p>
         )}
         <div className="sm-t-actions">
           <button type="button" className="btn btn-primary" onClick={() => void add()} disabled={busy} data-testid="add-students">
-            <UserPlus size={16} aria-hidden="true" /> {busy ? 'جارٍ الإضافة…' : 'إضافة إلى الصف'}
+            <UserPlus size={18} aria-hidden="true" /> إضافة إلى {admin ? 'الطلاب' : 'صفّي'}
           </button>
-          {students.length > 0 && (
-            <button type="button" className="btn" onClick={() => window.print()} data-testid="print-cards">
-              <Printer size={16} aria-hidden="true" /> طباعة بطاقات الدخول
-            </button>
-          )}
         </div>
       </section>
-      {students.length > 0 && (
-        <div className="sm-login-cards" data-testid="class-cards">
-          {students.map((r) => (
-            <article key={r.key} className="card sm-login-cardlet" data-testid="class-student">
-              <header>
-                <b>{r.name}</b>
-                <span className="muted sm-small">{r.account!.ownPics ? 'اختار صوره الخاصة' : 'صور البداية'}</span>
-              </header>
-              {r.account!.starterPics ? (
-                <ol className="sm-card-pics" aria-label={`صور ${r.name}`}>
-                  {r.account!.starterPics.map((p, i) => (
-                    <li key={p}>
-                      <span className="sm-pic-n">{i + 1}</span>
-                      <PictureIcon id={p} size={44} label={PICTURE_LABEL[p as PictureId]} />
-                    </li>
-                  ))}
-                </ol>
-              ) : (
-                <p className="muted sm-small">لا يعرف صوره إلا هو. إن نسيها، اضغط «صور جديدة».</p>
-              )}
-              <footer className="sm-no-print">
-                <button
-                  type="button"
-                  className="btn btn-ghost btn-sm"
-                  onClick={async () => {
-                    await local.resetStudentPictures(r.key);
-                    refresh();
-                  }}
-                  data-testid="reset-pics"
-                >
-                  <RefreshCw size={14} aria-hidden="true" /> صور جديدة
-                </button>
-                <button
-                  type="button"
-                  className="btn btn-danger-ghost btn-sm"
-                  onClick={() => {
-                    if (!window.confirm(`حذف ${r.name} من الصف؟ تبقى نتائجه المحفوظة في لوحة الصف.`)) return;
-                    local.removePictureStudent(r.key);
-                    refresh();
-                  }}
-                  data-testid="remove-student"
-                >
-                  <Trash2 size={14} aria-hidden="true" /> حذف
-                </button>
-              </footer>
-            </article>
-          ))}
-        </div>
-      )}
+      <section className="card" data-testid="agents">
+        <h2 className="card-title">
+          <Users size={18} aria-hidden="true" /> {members.length} طالب · انضم منهم {joined}
+        </h2>
+        {members.length === 0 ? (
+          <p className="muted" data-testid="agents-empty">
+            لا يوجد طلاب بعد. أضف الأسماء، أو اطلب من الطلاب الدخول من الغلاف.
+          </p>
+        ) : (
+          <ul className="sm-agents">
+            {members.map((m) => {
+              const rec = records.find((r) => r.key === m.id);
+              return (
+                <li key={m.id} data-testid="class-student">
+                  {m.joined ? <AgentAvatar id={m.avatar!} color={m.color!} size={48} /> : <span className="sm-agent-wait" aria-hidden="true">؟</span>}
+                  <span className="t">
+                    <b>{m.displayName}</b>
+                    <small>
+                      {m.joined ? (
+                        <>
+                          ✓ انضم · <span dir="ltr">#{String(m.no).padStart(4, '0')}</span>
+                        </>
+                      ) : (
+                        'لم ينضم بعد'
+                      )}
+                      {admin && ` · ${m.teacherName ? `أ. ${m.teacherName}` : 'بدون معلم'}`}
+                    </small>
+                  </span>
+                  <span className="s">
+                    ★ {totalStars(rec ?? null)} · {stationsDone(rec ?? null)}/{STATIONS.length}
+                  </span>
+                  <Link className="btn btn-ghost btn-sm" to={`/class/${encodeURIComponent(m.id)}`}>
+                    التفاصيل
+                  </Link>
+                  <button
+                    type="button"
+                    className="btn btn-danger-ghost btn-sm"
+                    onClick={() => {
+                      try {
+                        local.removeMember(m.id);
+                        setTick((t) => t + 1);
+                      } catch (e) {
+                        toast({ message: e instanceof Error ? e.message : 'تعذّر الحذف', tone: 'danger' });
+                      }
+                    }}
+                    data-testid="remove-student"
+                  >
+                    <Trash2 size={14} aria-hidden="true" /> حذف
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
+        )}
+      </section>
     </div>
   );
 }

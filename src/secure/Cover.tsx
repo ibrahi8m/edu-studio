@@ -1,12 +1,14 @@
 import { useEffect, useState } from 'react';
-import { Link, Navigate } from 'react-router-dom';
+import { Intro } from './Intro';
+import { usePrefs } from './prefs';
+import { Link } from 'react-router-dom';
 import { Gamepad2, GraduationCap, KeyRound, Music, Play, ShieldCheck, Trophy, Volume2, Wind } from 'lucide-react';
 import { useAuth } from '../auth/session';
 import { homeFor } from '../auth/types';
 import { useSettings } from '../app/SettingsContext';
 import { useAudio } from '../audio/AudioControl';
 import { play as playMusic, stop as stopMusic } from '../audio/engine';
-import { TeacherArt, Tatreez } from './art';
+import { TeamPhoto, Tatreez } from './art';
 import { ThingIcon } from './icons';
 import { play, say } from './fx';
 import { VOICE_BY_ID } from './voice';
@@ -14,8 +16,25 @@ import { VOICE_BY_ID } from './voice';
 const TITLE = 'حارس المعلومات';
 
 /** The cover: the first thing anyone sees, before signing in. */
+const seen = (k: string) => {
+  try {
+    return !!sessionStorage.getItem(k);
+  } catch {
+    return true;
+  }
+};
+const mark = (k: string) => {
+  try {
+    sessionStorage.setItem(k, '1');
+  } catch {
+    /* ignore */
+  }
+};
+
 export function CoverPage() {
   const { user } = useAuth();
+  const prefs = usePrefs();
+  const [intro, setIntro] = useState(() => prefs.intro && !seen('secureme.intro'));
   const { settings, update } = useSettings();
   const music = useAudio();
   const [typed, setTyped] = useState(0);
@@ -25,10 +44,17 @@ export function CoverPage() {
     const t = setTimeout(() => setTyped((n) => n + 1), calm ? 0 : 70);
     return () => clearTimeout(t);
   }, [typed, calm]);
-  if (user) return <Navigate to={homeFor(user.role)} replace />;
   const musicOn = music.transport === 'playing';
   return (
     <main className={`sm-cover ${calm ? 'is-calm' : ''}`} data-testid="page-cover">
+      {intro && (
+        <Intro
+          onDone={() => {
+            mark('secureme.intro');
+            setIntro(false);
+          }}
+        />
+      )}
       <Tatreez className="top" />
       <div className="sm-cover-sky" aria-hidden="true">
         <span className="glow g1" />
@@ -75,12 +101,24 @@ export function CoverPage() {
             </div>
           </dl>
           <div className="sm-cover-actions">
-            <Link to="/start" className="sm-cover-go" data-testid="cover-start" onClick={() => play('whoosh')}>
-              <Play size={20} fill="currentColor" aria-hidden="true" /> ابدأ المهمة
-            </Link>
-            <Link to="/login" className="sm-cover-ghost" data-testid="cover-teacher">
-              <KeyRound size={17} aria-hidden="true" /> دخول المعلم
-            </Link>
+            {user ? (
+              <Link to={homeFor(user.role)} className="sm-cover-go" data-testid="cover-continue" onClick={() => play('whoosh')}>
+                <Play size={20} fill="currentColor" aria-hidden="true" /> {user.role === 'student' ? `تابع المهمة يا ${(user.learnerName || user.displayName).split(' ')[0]}` : `تابع: ${user.displayName}`}
+              </Link>
+            ) : (
+              <Link to="/start" className="sm-cover-go" data-testid="cover-start" onClick={() => play('whoosh')}>
+                <Play size={20} fill="currentColor" aria-hidden="true" /> ابدأ المهمة
+              </Link>
+            )}
+            {user?.role === 'student' ? null : user ? (
+              <Link to="/start" className="sm-cover-ghost" data-testid="cover-start">
+                <Play size={17} aria-hidden="true" /> مهمة طالب
+              </Link>
+            ) : (
+              <Link to="/login" className="sm-cover-ghost" data-testid="cover-teacher">
+                <KeyRound size={17} aria-hidden="true" /> دخول المعلم
+              </Link>
+            )}
           </div>
         </div>
 
@@ -103,7 +141,7 @@ export function CoverPage() {
               <ThingIcon id="shield" size={42} />
             </span>
           </div>
-          <TeacherArt size={300} className="sm-cover-teacher" />
+          <TeamPhoto size={300} className="sm-cover-teacher" />
           <div className="sm-cover-bubble">أهلًا يا أبطال الأمان!</div>
         </div>
       </section>

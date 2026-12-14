@@ -17,17 +17,21 @@ export function PageFx({ children, curtain = () => false }: { children: ReactNod
   const { pathname } = useLocation();
   const first = useRef(true);
   const [style, setStyle] = useState<Style>('rise');
+  const styleRef = useRef<Style>('rise');
   const [sweep, setSweep] = useState(0);
   useEffect(() => {
     if (first.current) {
       first.current = false;
       return;
     }
-    setStyle((s) => pick(s));
+    const next = pick(styleRef.current);
+    styleRef.current = next;
+    setStyle(next);
     if (curtain(pathname)) {
       setSweep((n) => n + 1);
-      play('whoosh');
-    } else play('pop');
+      play('fx-curtain');
+      window.setTimeout(() => play(`fx-${next}`), 520);
+    } else play(`fx-${next}`);
   }, [pathname]); // eslint-disable-line react-hooks/exhaustive-deps
   return (
     <>

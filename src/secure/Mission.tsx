@@ -3,7 +3,7 @@ import { Link, Navigate, useLocation } from 'react-router-dom';
 import { ArrowLeft, ArrowRight, Check, Lock, Play, RotateCcw, ShieldCheck, Star } from 'lucide-react';
 import { OBJECTIVES, POST_PASS, POST_TEST, STATIONS, type StationId } from './content';
 import { allStationsDone, stationsDone, totalStars, updateMine, useMyRecord, type StudentRecord } from './progress';
-import { TeacherArt } from './art';
+import { TeamPhoto } from './art';
 import { AgentCard } from './Join';
 import * as local from '../auth/local';
 import { STATION_COLOR, STATION_ICON, ThingIcon } from './icons';
@@ -178,7 +178,7 @@ export function GoalsPage() {
       <PageHead kicker="قبل أن نبدأ" title="أهداف المهمة" sub="في نهاية الرحلة ستكون قادرًا على:" voice="goals-intro" />
       <div className="sm-goals">
         <div className="sm-goals-guide">
-          <TeacherArt size={170} />
+          <TeamPhoto size={170} />
           <div className="sm-bubble">
             <b>مهمتك</b>
             <span>أن تحمي معلوماتك، وتساعد أصدقاءك على حمايتها.</span>
@@ -389,7 +389,7 @@ export function BagPage() {
       <PageHead kicker="رحلتي" title="حقيبة إنجازاتي" />
       {agent && (
         <div className="sm-bag-card">
-          <AgentCard name={agent.displayName} avatar={agent.avatar} color={agent.color} no={agent.no} level={lv.name} />
+          <AgentCard name={agent.displayName} avatar={agent.avatar} color={agent.color} no={agent.no} level={lv.name} teacher={agent.teacherName} />
         </div>
       )}
       <section className="sm-bag-hero">

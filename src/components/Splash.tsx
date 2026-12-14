@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react';
-import { TeacherArt, Tatreez } from '../secure/art';
+import { TeamPhoto, Tatreez } from '../secure/art';
 
 const DURATION = 1800;
 
@@ -25,7 +25,7 @@ export function Splash({ onDone, ownerName }: { onDone: () => void; ownerName: s
       <div className="sm-splash-in">
         <div className="sm-splash-art" aria-label={`${ownerName}، صاحب المشروع`}>
           <span className="ring" aria-hidden="true" />
-          <TeacherArt size={190} />
+          <TeamPhoto size={190} />
         </div>
         <span className="sm-splash-en" dir="ltr">
           IBRAHI8M <b>SECURE ME</b>

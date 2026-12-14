@@ -672,3 +672,12 @@ export function AgentAvatar({ id, color, size = 80, label }: { id: string; color
     </svg>
   );
 }
+
+/* ───────── the official photo (the project's owner and supervisor) ───────── */
+
+export const TEAM_PHOTO_ALT = 'إبراهيم سمير الخطيب، وأ.د. مجدي عقل';
+
+export function TeamPhoto({ size = 240, className = '' }: { size?: number; className?: string }) {
+  const src = `${import.meta.env.BASE_URL ?? './'}brand/team-${size > 200 ? 720 : 320}.webp`;
+  return <img className={`sm-team-photo ${className}`} src={src} width={size} height={size} alt={TEAM_PHOTO_ALT} decoding="async" draggable={false} />;
+}

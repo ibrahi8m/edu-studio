@@ -31,6 +31,8 @@ export function adminState(origin: string) {
         localStorage: [
           { name: 'ibrahi8m.accounts.v1', value: JSON.stringify(store) },
           { name: 'ibrahi8m.session.v1', value: JSON.stringify(session) },
+          // tests open pages directly: no intro and no «cover first» (a setting the teacher can also turn off)
+          { name: 'secureme.prefs.v1', value: JSON.stringify({ intro: false }) },
         ],
       },
     ],

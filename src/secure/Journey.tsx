@@ -1,5 +1,5 @@
 import { Link, Outlet, useNavigate } from 'react-router-dom';
-import { Briefcase, Check, Lock, LogOut, Mic, MicOff, Music, Play, Sparkles, Star, Volume2, VolumeX, Wind } from 'lucide-react';
+import { Briefcase, Check, Lock, LogOut, Music, Play, Settings2, Sparkles, Star, Volume2, VolumeX } from 'lucide-react';
 import { signOut, useAuth } from '../auth/session';
 import { useSettings } from '../app/SettingsContext';
 import { useAudio } from '../audio/AudioControl';
@@ -7,11 +7,13 @@ import { play as playMusic, stop as stopMusic } from '../audio/engine';
 import { BrandMark } from '../components/Brand';
 import { POST_PASS, STATIONS } from './content';
 import { journeyPercent, points, stationsDone, totalStars, useMyRecord } from './progress';
-import { AgentAvatar, TeacherArt, Tatreez } from './art';
+import { AgentAvatar, TeamPhoto, Tatreez } from './art';
 import * as local from '../auth/local';
 import { ThingIcon } from './icons';
-import { FontToggle } from './ui';
-import { play, setSound, setVoice, useSoundOn, useVoiceOn } from './fx';
+import { play, setSound, useSoundOn } from './fx';
+import { SettingsPanel } from './SettingsPanel';
+import { usePrefs } from './prefs';
+import { useState } from 'react';
 import { PageFx } from './PageFx';
 import { STEPS, StepBar, levelOf, nextStep, stepDone, stepOpen, useLevelUp } from './Mission';
 
@@ -22,8 +24,9 @@ export function SecureLayout() {
   const navigate = useNavigate();
   const r = useMyRecord();
   const sound = useSoundOn();
-  const voice = useVoiceOn();
-  const { settings, update } = useSettings();
+  const { settings } = useSettings();
+  const prefs = usePrefs();
+  const [panel, setPanel] = useState(false);
   const music = useAudio();
   const student = user?.role === 'student';
   const stars = totalStars(r);
@@ -32,7 +35,8 @@ export function SecureLayout() {
   const calm = settings.motion === 'reduce';
   const agent = student ? local.myAgent() : null;
   return (
-    <div className={`sm-world ${calm ? 'is-calm' : ''}`} data-testid="student-shell">
+    <div className={`sm-world ${calm ? 'is-calm' : ''}`} data-page={prefs.page} data-font={prefs.font} data-testid="student-shell">
+      {panel && <SettingsPanel onClose={() => setPanel(false)} />}
       <header className="sm-hud">
         <Link to="/learn" className="sm-hud-brand" aria-label="مقر المهمة" data-testid="student-home-link">
           <BrandMark size={32} />
@@ -65,13 +69,9 @@ export function SecureLayout() {
           <button type="button" className="sm-round" onClick={() => setSound(!sound)} aria-label={sound ? 'إيقاف المؤثرات' : 'تشغيل المؤثرات'} aria-pressed={sound} data-testid="sound-toggle">
             {sound ? <Volume2 size={17} /> : <VolumeX size={17} />}
           </button>
-          <button type="button" className="sm-round sm-hide-sm" onClick={() => setVoice(!voice)} aria-label={voice ? 'إيقاف القراءة الصوتية' : 'تشغيل القراءة الصوتية'} aria-pressed={voice} data-testid="voice-toggle">
-            {voice ? <Mic size={17} /> : <MicOff size={17} />}
+          <button type="button" className="sm-round" onClick={() => setPanel(true)} aria-label="الإعدادات" data-testid="settings-open">
+            <Settings2 size={17} />
           </button>
-          <button type="button" className="sm-round sm-hide-sm" onClick={() => void update('motion', calm ? 'system' : 'reduce')} aria-label="حركة هادئة" aria-pressed={calm} title="حركة هادئة" data-testid="calm-toggle">
-            <Wind size={17} />
-          </button>
-          <FontToggle />
           {user && (
             <span className="sm-pill sm-name" data-testid="student-chip">
               {agent && <AgentAvatar id={agent.avatar} color={agent.color} size={24} />}
@@ -131,6 +131,7 @@ export function JourneyHome() {
           {me && (
             <span className="sm-hq-agent">
               <AgentAvatar id={me.avatar} color={me.color} size={40} /> بطاقة حارس <b dir="ltr">#{String(me.no).padStart(4, '0')}</b>
+              {me.teacherName && <span data-testid="hq-teacher">· صفّ أ. {me.teacherName}</span>}
             </span>
           )}
           <h1>
@@ -168,7 +169,7 @@ export function JourneyHome() {
               <ThingIcon id="finger" size={34} />
             </span>
           </div>
-          <TeacherArt size={230} />
+          <TeamPhoto size={230} />
         </div>
       </section>
 

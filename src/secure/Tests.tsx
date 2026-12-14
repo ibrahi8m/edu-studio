@@ -3,7 +3,7 @@ import { Link, Navigate } from 'react-router-dom';
 import { Award, Check, Play, RotateCcw, X } from 'lucide-react';
 import { POST_PASS, POST_TEST, PRE_TEST, STATIONS, shuffleOptions, shuffled, type Question } from './content';
 import { allStationsDone, updateMine, useMyRecord } from './progress';
-import { Guard, TeacherArt } from './art';
+import { Guard, TeamPhoto } from './art';
 import { QuestionCard, Speak } from './ui';
 import { VOICE_BY_ID } from './voice';
 import { ThingIcon } from './icons';
@@ -67,7 +67,7 @@ export function PreTestPage() {
   return (
     <div className="sm-station" style={{ '--c': '#2f7bff' } as React.CSSProperties} data-testid="page-pre">
       <div className="sm-gate-hero">
-        <TeacherArt size={110} />
+        <TeamPhoto size={110} />
         <div className="sm-bubble">
           <b>بوابة الحارس</b>
           <span>سؤالان فقط لنبدأ. لا تقلق!</span>

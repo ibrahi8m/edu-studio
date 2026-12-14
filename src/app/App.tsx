@@ -1,5 +1,5 @@
-import { useCallback, useState } from "react";
-import { HashRouter, Navigate, Outlet, Route, Routes } from "react-router-dom";
+import { useCallback, useEffect, useState } from "react";
+import { HashRouter, Navigate, Outlet, Route, Routes, useLocation, useNavigate } from "react-router-dom";
 import { AppShell } from "../components/AppShell";
 import { Splash } from "../components/Splash";
 import { About } from "../pages/About";
@@ -30,18 +30,28 @@ import { StationRoute } from "../secure/Station";
 import { PostTestPage, PreTestPage } from "../secure/Tests";
 import { CertificatePage, CreatorPage, GamesPage } from "../secure/Extras";
 import { ClassDashboard, ClassListPage, ReceivePage, StudentDetailPage, TeacherGuidePage } from "../secure/teacher";
+import { getPrefs } from "../secure/prefs";
 
 function Root() {
   const { settings, ready } = useSettings();
   const [splashDone, setSplashDone] = useState(false);
   const done = useCallback(() => setSplashDone(true), []);
   // The splash shows at launch; once settings load it is skipped if disabled.
-  const showSplash = !splashDone && (!ready || settings.showSplash);
+  // the SECURE ME intro replaces the splash on a new visit
+  const [introNext] = useState(() => {
+    try {
+      return getPrefs().intro && !sessionStorage.getItem("secureme.intro");
+    } catch {
+      return false;
+    }
+  });
+  const showSplash = !introNext && !splashDone && (!ready || settings.showSplash);
 
   return (
     <>
       <AudioSync />
       <HashRouter>
+        <CoverFirst />
         <AmbientBackground />
         <Routes>
           {/* 1.5.0: sign-in screens are the only pages open without an account */}
@@ -98,6 +108,23 @@ function Root() {
       {showSplash && <Splash onDone={done} ownerName={PROJECT_INFO.owner} />}
     </>
   );
+}
+
+/** SECURE ME: every new visit opens on the cover (unless the setting is off). */
+function CoverFirst() {
+  const navigate = useNavigate();
+  const { pathname } = useLocation();
+  useEffect(() => {
+    if (!getPrefs().intro) return;
+    try {
+      if (sessionStorage.getItem('secureme.cover')) return;
+      sessionStorage.setItem('secureme.cover', '1');
+    } catch {
+      return;
+    }
+    if (pathname !== '/welcome' && pathname !== '/start') navigate('/welcome', { replace: true });
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  return null;
 }
 
 export function App() {

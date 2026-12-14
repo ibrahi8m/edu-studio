@@ -1,3 +1,5 @@
+import { speechFor } from './speak';
+import { getPrefs } from './prefs';
 import { PRAISE_LINES, RETRY_LINES, voiceUrl } from './voice';
 /**
  * Game feel for the student journey: short synthesized sounds (no files, works offline) and a confetti burst.
@@ -23,6 +25,7 @@ export function setSound(v: boolean) {
   }
   subs.forEach((l) => l());
 }
+export const getSoundOn = () => on;
 export const useSoundOn = () => useSyncExternalStore((l) => (subs.add(l), () => subs.delete(l)), () => on, () => on);
 
 let ctx: AudioContext | null = null;
@@ -53,7 +56,31 @@ function tone(freq: number, start: number, dur: number, type: OscillatorType = '
   o.stop(t + dur + 0.02);
 }
 
-export type Sound = 'tap' | 'right' | 'wrong' | 'win' | 'whoosh' | 'pop' | 'notify' | 'unlock' | 'star';
+/** Filtered noise: paper, air and swishes. */
+function noise(start: number, dur: number, from: number, to: number, gain = 0.25, q = 1.2, type: BiquadFilterType = 'bandpass') {
+  const a = ac();
+  if (!a) return;
+  const t = a.currentTime + start;
+  const len = Math.max(1, Math.floor(a.sampleRate * dur));
+  const buf = a.createBuffer(1, len, a.sampleRate);
+  const d = buf.getChannelData(0);
+  for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
+  const src = a.createBufferSource();
+  src.buffer = buf;
+  const f = a.createBiquadFilter();
+  f.type = type;
+  f.Q.value = q;
+  f.frequency.setValueAtTime(from, t);
+  f.frequency.exponentialRampToValueAtTime(Math.max(40, to), t + dur);
+  const g = a.createGain();
+  g.gain.setValueAtTime(0.0001, t);
+  g.gain.exponentialRampToValueAtTime(gain, t + dur * 0.35);
+  g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  src.connect(f).connect(g).connect(a.destination);
+  src.start(t);
+}
+
+export type Sound = 'tap' | 'right' | 'wrong' | 'win' | 'whoosh' | 'pop' | 'notify' | 'unlock' | 'star' | 'fx-turn' | 'fx-slide' | 'fx-zoom' | 'fx-flip' | 'fx-iris' | 'fx-rise' | 'fx-swing' | 'fx-curtain';
 export function play(kind: Sound) {
   if (!on) return;
   switch (kind) {
@@ -79,6 +106,30 @@ export function play(kind: Sound) {
     case 'win':
       [523, 659, 784, 1047].forEach((f, i) => tone(f, i * 0.11, 0.22, 'triangle', 0.15));
       return tone(1319, 0.48, 0.4, 'triangle', 0.13);
+    // one sound per page transition
+    case 'fx-turn': // a page turning
+      noise(0, 0.22, 2500, 6000, 0.22, 0.8, 'highpass');
+      return noise(0.12, 0.18, 1800, 900, 0.12, 1);
+    case 'fx-slide': // a quick swish
+      return noise(0, 0.32, 600, 3800, 0.22, 1.4);
+    case 'fx-zoom': // a rising blip
+      tone(330, 0, 0.22, 'sine', 0.12, 900);
+      return tone(990, 0.16, 0.12, 'triangle', 0.08);
+    case 'fx-flip': // two soft knocks
+      tone(180, 0, 0.08, 'triangle', 0.18, -60);
+      return tone(240, 0.1, 0.08, 'triangle', 0.14, -60);
+    case 'fx-iris': // a shimmer
+      [1568, 2093, 2637].forEach((f, i) => tone(f, i * 0.05, 0.35, 'sine', 0.05));
+      return;
+    case 'fx-rise': // a soft swell
+      tone(262, 0, 0.35, 'sine', 0.1, 260);
+      return tone(392, 0.08, 0.3, 'sine', 0.07, 200);
+    case 'fx-swing': // a falling swoosh
+      return noise(0, 0.38, 4200, 500, 0.2, 1.6);
+    case 'fx-curtain': // the curtain between lesson steps
+      noise(0, 0.5, 300, 3200, 0.28, 0.9);
+      noise(0.42, 0.45, 3200, 300, 0.2, 0.9);
+      return tone(110, 0.38, 0.35, 'sine', 0.2, -50);
   }
 }
 
@@ -164,7 +215,7 @@ function speakTTS(text: string) {
     const u = new SpeechSynthesisUtterance(text);
     u.voice = v;
     u.lang = v.lang;
-    u.rate = 0.95;
+    u.rate = getPrefs().voiceRate;
     speechSynthesis.cancel();
     speechSynthesis.speak(u);
   } catch {
@@ -195,13 +246,13 @@ export function say(text: string, id?: string, force = false) {
     const fallback = () => {
       if (missing.has(id)) return;
       missing.add(id);
-      if (current === a) speakTTS(text);
+      if (current === a) speakTTS(speechFor(text, id));
     };
     a.addEventListener('error', fallback, { once: true });
     a.play().catch(fallback);
     return;
   }
-  speakTTS(text);
+  speakTTS(speechFor(text, id));
 }
 
 

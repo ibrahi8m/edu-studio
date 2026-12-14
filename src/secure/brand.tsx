@@ -1,5 +1,5 @@
 import { Gamepad2, Images, WifiOff } from 'lucide-react';
-import { TeacherArt, Tatreez } from './art';
+import { TeamPhoto, Tatreez } from './art';
 import { Wordmark } from '../components/Brand';
 
 export const PRODUCT = 'IBRAHI8M SECURE ME';
@@ -29,7 +29,7 @@ export function AuthAside() {
         <h2>تعلّم كيف تحمي معلوماتك</h2>
         <p>رحلة تفاعلية في أمن وحماية المعلومات لطلاب الصف السادس.</p>
       </div>
-      <TeacherArt size={170} />
+      <TeamPhoto size={170} />
       <ul className="sm-aside-list">
         <li>
           <Gamepad2 size={18} aria-hidden="true" /> 7 محطات بألعاب قصيرة

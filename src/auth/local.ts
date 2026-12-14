@@ -37,6 +37,8 @@ export interface LocalAccount {
   starterPics?: string[];
   /** SECURE ME: a guardian (agent) who joined from the cover with a name, a character and a colour. No secret. */
   agent?: { avatar: string; color: string; no: number };
+  /** SECURE ME: the teacher (or admin) this student belongs to. */
+  teacherId?: string;
   failed?: number;
   lockedUntil?: number;
   createdAt: number;
@@ -597,10 +599,132 @@ export interface Agent {
   avatar: string;
   color: string;
   no: number;
+  teacherId?: string;
+  teacherName?: string;
   createdAt: number;
 }
 
-const toAgent = (a: LocalAccount): Agent => ({ id: a.id, displayName: a.displayName, avatar: a.agent!.avatar, color: a.agent!.color, no: a.agent!.no, createdAt: a.createdAt });
+const teacherNameOf = (id?: string) => (id ? read().accounts.find((a) => a.id === id && (a.role === 'teacher' || a.role === 'admin'))?.displayName : undefined);
+const toAgent = (a: LocalAccount): Agent => ({ id: a.id, displayName: a.displayName, avatar: a.agent!.avatar, color: a.agent!.color, no: a.agent!.no, teacherId: a.teacherId, teacherName: teacherNameOf(a.teacherId), createdAt: a.createdAt });
+
+/** Names compared the way people type them: hamza forms, taa marbuta, alef maqsura, tatweel, diacritics, spaces. */
+export function normName(n: string): string {
+  return n
+    .replace(/[\u064B-\u0652\u0670\u0640]/g, '')
+    .replace(/[أإآٱ]/g, 'ا')
+    .replace(/ة/g, 'ه')
+    .replace(/ى/g, 'ي')
+    .replace(/ؤ/g, 'و')
+    .replace(/ئ/g, 'ي')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .toLowerCase();
+}
+
+/** Teachers on this device (names only), for a student who joins alone. */
+export function listTeachers(): { id: string; displayName: string }[] {
+  return read()
+    .accounts.filter((a) => (a.role === 'teacher' || a.role === 'admin') && !a.disabled)
+    .map((a) => ({ id: a.id, displayName: a.displayName }));
+}
+
+export interface NameMatch {
+  id: string;
+  displayName: string;
+  teacherName?: string;
+  /** Already has a guardian card (then the student continues instead). */
+  claimed: boolean;
+}
+
+/** Students on this device whose name matches what was typed. */
+export function findStudents(name: string): NameMatch[] {
+  const k = normName(name);
+  if (!k) return [];
+  return read()
+    .accounts.filter((a) => a.role === 'student' && !a.disabled && normName(a.displayName) === k)
+    .map((a) => ({ id: a.id, displayName: a.displayName, teacherName: teacherNameOf(a.teacherId), claimed: !!a.agent }));
+}
+
+/** A student the teacher added picks a character: the same account gets its guardian card. */
+export function claimStudent(id: string, avatar: string, color: string): { user: CurrentUser; agent: Agent } {
+  const fresh = read();
+  const acc = fresh.accounts.find((a) => a.id === id && a.role === 'student');
+  if (!acc) throw new AuthError('لم نجد هذا الاسم.', 'invalid');
+  if (acc.agent) throw new AuthError('هذا الطالب له بطاقة. اختره من «أبطال هذا الجهاز».', 'exists');
+  if (acc.disabled) throw new AuthError('هذا الحساب موقوف. تواصل مع معلمك.', 'disabled');
+  acc.agent = { avatar, color, no: 100 + fresh.accounts.filter((a) => a.agent).length + 1 };
+  acc.updatedAt = Date.now();
+  write(fresh);
+  return { user: startSession(acc), agent: toAgent(acc) };
+}
+
+export interface ClassMember {
+  id: string;
+  displayName: string;
+  teacherId?: string;
+  teacherName?: string;
+  joined: boolean;
+  avatar?: string;
+  color?: string;
+  no?: number;
+  pictures: boolean;
+  createdAt: number;
+}
+
+/** Teacher: their own students. Admin: every student, with the teacher's name. */
+export function listMembers(): ClassMember[] {
+  const me = requireRole('admin', 'teacher');
+  return read()
+    .accounts.filter((a) => a.role === 'student' && (a.agent || a.teacherId || a.pic) && (me.role === 'admin' || a.teacherId === me.id))
+    .sort((a, b) => a.displayName.localeCompare(b.displayName, 'ar'))
+    .map((a) => ({ id: a.id, displayName: a.displayName, teacherId: a.teacherId, teacherName: teacherNameOf(a.teacherId), joined: !!a.agent, avatar: a.agent?.avatar, color: a.agent?.color, no: a.agent?.no, pictures: !!a.pic, createdAt: a.createdAt }));
+}
+
+/** Teacher or admin: adds a student by name. The student joins later by typing the same name. */
+export async function addClassStudent(name: string): Promise<ClassMember> {
+  const me = requireRole('admin', 'teacher');
+  const displayName = name.trim().replace(/\s+/g, ' ').slice(0, 60);
+  if (displayName.length < 2) throw new AuthError('اكتب اسم الطالب (حرفان على الأقل).', 'weak');
+  if (read().accounts.some((a) => a.role === 'student' && a.teacherId === me.id && normName(a.displayName) === normName(displayName))) throw new AuthError('هذا الاسم موجود في صفّك. أضف اسم العائلة للتمييز.', 'exists');
+  const salt = randomB64(16);
+  const now = Date.now();
+  const acc: LocalAccount = {
+    id: newId(),
+    username: `s-${randomB64(9).replace(/[^A-Za-z0-9]/g, '').toLowerCase().slice(0, 10)}`,
+    displayName,
+    role: 'student',
+    salt,
+    hash: await hashPassword(randomB64(24), salt),
+    iterations: ITERATIONS,
+    nonce: randomB64(12),
+    learnerName: displayName,
+    teacherId: me.id,
+    createdAt: now,
+    updatedAt: now,
+  };
+  const again = read();
+  again.accounts.push(acc);
+  write(again);
+  return { id: acc.id, displayName, teacherId: me.id, teacherName: me.displayName, joined: false, pictures: false, createdAt: now };
+}
+
+/** Teacher (own students) or admin: removes a student. */
+export function removeMember(id: string) {
+  const me = requireRole('admin', 'teacher');
+  const s = read();
+  const a = s.accounts.find((x) => x.id === id && x.role === 'student');
+  if (!a) return;
+  if (me.role !== 'admin' && a.teacherId !== me.id) throw new AuthError('هذا الطالب ليس في صفّك.', 'forbidden');
+  s.accounts = s.accounts.filter((x) => x.id !== id);
+  write(s);
+}
+
+/** The ids of the students the signed-in teacher may see (admin: all). */
+export function myStudentIds(): Set<string> | null {
+  const me = requireRole('admin', 'teacher');
+  if (me.role === 'admin') return null;
+  return new Set(read().accounts.filter((a) => a.role === 'student' && a.teacherId === me.id).map((a) => a.id));
+}
 
 /** The guardians on this device (names and characters only), newest first. */
 export function listAgents(): Agent[] {
@@ -617,11 +741,12 @@ function startSession(acc: LocalAccount): CurrentUser {
 }
 
 /** A new guardian: always a student account, signed in at once. */
-export async function createAgent(name: string, avatar: string, color: string): Promise<{ user: CurrentUser; agent: Agent }> {
+export async function createAgent(name: string, avatar: string, color: string, teacherId?: string): Promise<{ user: CurrentUser; agent: Agent }> {
   const displayName = name.trim().replace(/\s+/g, ' ').slice(0, 40);
   if (displayName.length < 2) throw new AuthError('اكتب اسمك (حرفان على الأقل).', 'weak');
   const store = read();
-  if (store.accounts.some((a) => a.role === 'student' && a.displayName === displayName)) throw new AuthError('هذا الاسم موجود على هذا الجهاز. اختره من «أبطال هذا الجهاز» أو أضف اسم عائلتك.', 'exists');
+  if (store.accounts.some((a) => a.role === 'student' && a.agent && normName(a.displayName) === normName(displayName))) throw new AuthError('هذا الاسم موجود على هذا الجهاز. اختره من «أبطال هذا الجهاز» أو أضف اسم عائلتك.', 'exists');
+  const teacher = teacherId && store.accounts.some((a) => a.id === teacherId && (a.role === 'teacher' || a.role === 'admin')) ? teacherId : undefined;
   const salt = randomB64(16);
   const now = Date.now();
   const no = 100 + store.accounts.filter((a) => a.agent).length + 1;
@@ -636,6 +761,7 @@ export async function createAgent(name: string, avatar: string, color: string): 
     nonce: randomB64(12),
     learnerName: displayName,
     agent: { avatar, color, no },
+    teacherId: teacher,
     createdAt: now,
     updatedAt: now,
   };

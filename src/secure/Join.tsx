@@ -1,14 +1,14 @@
 import { useEffect, useState } from 'react';
 import { Link, Navigate, useNavigate } from 'react-router-dom';
 import { ArrowLeft, ArrowRight, Play, UserRoundPlus } from 'lucide-react';
-import { continueAsAgent, joinAsAgent, useAuth } from '../auth/session';
+import { claimAsStudent, continueAsAgent, joinAsAgent, useAuth } from '../auth/session';
 import { homeFor } from '../auth/types';
 import * as local from '../auth/local';
 import { AGENT_COLORS, AVATARS, AgentAvatar, Tatreez } from './art';
 import { confetti, play, say } from './fx';
 
 /** The guardian card: name, character, number, level. */
-export function AgentCard({ name, avatar, color, no, level = 'حارس مبتدئ', printing = false }: { name: string; avatar: string; color: string; no: number | string; level?: string; printing?: boolean }) {
+export function AgentCard({ name, avatar, color, no, level = 'حارس مبتدئ', teacher, printing = false }: { name: string; avatar: string; color: string; no: number | string; level?: string; teacher?: string; printing?: boolean }) {
   const date = new Date().toLocaleDateString('ar-PS-u-nu-latn', { year: 'numeric', month: 'long', day: 'numeric' });
   return (
     <div className={`sm-agent-card ${printing ? 'is-printing' : ''}`} style={{ '--c': color } as React.CSSProperties} data-testid="agent-card">
@@ -35,6 +35,12 @@ export function AgentCard({ name, avatar, color, no, level = 'حارس مبتد�
             <dt>اللقب</dt>
             <dd>{level}</dd>
           </div>
+          {teacher && (
+            <div>
+              <dt>المعلم</dt>
+              <dd data-testid="card-teacher">{teacher}</dd>
+            </div>
+          )}
         </dl>
       </div>
       <div className="bottom">
@@ -51,7 +57,7 @@ export function AgentCard({ name, avatar, color, no, level = 'حارس مبتد�
   );
 }
 
-type Step = 'name' | 'avatar' | 'print';
+type Step = 'name' | 'pick' | 'avatar' | 'print';
 
 export function JoinPage() {
   const { user } = useAuth();
@@ -65,6 +71,11 @@ export function JoinPage() {
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const [printed, setPrinted] = useState(false);
+  const [matches, setMatches] = useState<local.NameMatch[]>([]);
+  const [claim, setClaim] = useState<local.NameMatch | null>(null);
+  const [teachers] = useState(() => local.listTeachers());
+  const [teacherId, setTeacherId] = useState<string>('');
+  const teacherName = claim?.teacherName ?? teachers.find((t) => t.id === teacherId)?.displayName;
 
   useEffect(() => {
     if (step !== 'print') return;
@@ -90,12 +101,28 @@ export function JoinPage() {
       play('wrong');
       return;
     }
-    if (agents.some((a) => a.displayName === n.replace(/\s+/g, ' '))) {
-      setError('هذا الاسم موجود على هذا الجهاز. اضغط عليه من «أبطال هذا الجهاز»، أو أضف اسم عائلتك.');
+    const found = local.findStudents(n);
+    const open = found.filter((m) => !m.claimed);
+    setError('');
+    if (open.length === 1) {
+      setClaim(open[0]);
+      setName(open[0].displayName);
+      play('unlock');
+      setStep('avatar');
+      return;
+    }
+    if (open.length > 1) {
+      setMatches(open);
+      play('pop');
+      setStep('pick');
+      return;
+    }
+    if (found.length) {
+      setError('هذا الاسم له بطاقة على هذا الجهاز. اضغط عليه من «أبطال هذا الجهاز»، أو أضف اسم عائلتك.');
       play('wrong');
       return;
     }
-    setError('');
+    setClaim(null);
     play('pop');
     setStep('avatar');
   };
@@ -103,7 +130,7 @@ export function JoinPage() {
     setBusy(true);
     setStep('print');
     try {
-      const r = await joinAsAgent(name, avatar, color);
+      const r = claim ? claimAsStudent(claim.id, avatar, color) : await joinAsAgent(name, avatar, color, teacherId || undefined);
       setNo(r.agent.no);
     } catch (e) {
       setStep('avatar');
@@ -128,7 +155,7 @@ export function JoinPage() {
         </Link>
         <ol className="sm-join-steps" aria-label="الخطوات">
           {['اسمك', 'شخصيتك', 'بطاقتك'].map((t, i) => (
-            <li key={t} className={i <= ['name', 'avatar', 'print'].indexOf(step) ? 'on' : ''}>
+            <li key={t} className={i <= ['name', 'avatar', 'print'].indexOf(step === 'pick' ? 'name' : step) ? 'on' : ''}>
               <span>{i + 1}</span> {t}
             </li>
           ))}
@@ -182,7 +209,10 @@ export function JoinPage() {
                         <AgentAvatar id={a.avatar} color={a.color} size={44} />
                         <span>
                           <b>{a.displayName}</b>
-                          <small dir="ltr">#{String(a.no).padStart(4, '0')}</small>
+                          <small>
+                            <span dir="ltr">#{String(a.no).padStart(4, '0')}</span>
+                            {a.teacherName ? ` · أ. ${a.teacherName}` : ''}
+                          </small>
                         </span>
                       </button>
                     ))}
@@ -192,8 +222,46 @@ export function JoinPage() {
             </>
           )}
 
+          {step === 'pick' && (
+            <>
+              <h1>أيّ واحد أنت؟</h1>
+              <p className="sub">في أكثر من طالب بهذا الاسم. اختر صفّك.</p>
+              <div className="sm-join-back">
+                <div className="list">
+                  {matches.map((m) => (
+                    <button
+                      key={m.id}
+                      type="button"
+                      className="sm-join-agent"
+                      onClick={() => {
+                        setClaim(m);
+                        setName(m.displayName);
+                        play('unlock');
+                        setStep('avatar');
+                      }}
+                      data-testid="join-match"
+                    >
+                      <span>
+                        <b>{m.displayName}</b>
+                        <small>{m.teacherName ? `صفّ أ. ${m.teacherName}` : 'بدون معلم'}</small>
+                      </span>
+                    </button>
+                  ))}
+                </div>
+              </div>
+              <button type="button" className="sm-bt-ghost" onClick={() => setStep('name')}>
+                <ArrowRight size={18} aria-hidden="true" /> رجوع
+              </button>
+            </>
+          )}
+
           {step === 'avatar' && (
             <>
+              {claim && (
+                <p className="sm-join-found" data-testid="join-found">
+                  ✓ أهلًا {claim.displayName}! {claim.teacherName ? `أضافك الأستاذ ${claim.teacherName} إلى صفّه.` : 'أنت مسجّل في الصف.'}
+                </p>
+              )}
               <h1>اختر شخصيتك ولونك</h1>
               <div className="sm-join-avatars" role="radiogroup" aria-label="الشخصية">
                 {AVATARS.map((a) => (
@@ -231,13 +299,26 @@ export function JoinPage() {
                   />
                 ))}
               </div>
+              {!claim && teachers.length > 0 && (
+                <div className="sm-join-teachers" role="radiogroup" aria-label="معلمك">
+                  <span>معلمك:</span>
+                  {teachers.map((t) => (
+                    <button key={t.id} type="button" role="radio" aria-checked={teacherId === t.id} className={teacherId === t.id ? 'on' : ''} onClick={() => setTeacherId(t.id)} data-testid="join-teacher">
+                      أ. {t.displayName}
+                    </button>
+                  ))}
+                  <button type="button" role="radio" aria-checked={!teacherId} className={!teacherId ? 'on' : ''} onClick={() => setTeacherId('')}>
+                    بدون معلم
+                  </button>
+                </div>
+              )}
               {error && (
                 <p className="sm-join-error" role="alert">
                   {error}
                 </p>
               )}
               <div className="sm-join-actions">
-                <button type="button" className="sm-bt-ghost" onClick={() => setStep('name')}>
+                <button type="button" className="sm-bt-ghost" onClick={() => { setClaim(null); setStep('name'); }}>
                   <ArrowRight size={18} aria-hidden="true" /> رجوع
                 </button>
                 <button type="button" className="sm-cover-go" onClick={() => void print()} disabled={busy} data-testid="join-print">
@@ -253,7 +334,7 @@ export function JoinPage() {
               <div className="sm-printer">
                 <div className="slot" aria-hidden="true" />
                 <div className="paper">
-                  <AgentCard name={name} avatar={avatar} color={color} no={no} printing />
+                  <AgentCard name={name} avatar={avatar} color={color} no={no} teacher={teacherName} printing />
                 </div>
               </div>
               {printed && (
@@ -267,7 +348,7 @@ export function JoinPage() {
 
         {step !== 'print' && (
           <aside className="sm-join-preview" aria-label="معاينة البطاقة">
-            <AgentCard name={name} avatar={avatar} color={color} no="····" />
+            <AgentCard name={name} avatar={avatar} color={color} no="····" teacher={teacherName} />
             <small>معاينة بطاقتك</small>
           </aside>
         )}
