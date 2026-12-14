@@ -27,7 +27,7 @@ describe('local settings store', () => {
     const d = fresh();
     await expect(saveSetting(d, 'theme', 'neon' as never)).rejects.toThrow();
     await expect(saveSetting(d, 'fontScale', 2 as never)).rejects.toThrow();
-    expect((await loadSettings(d)).theme).toBe('dark');
+    expect((await loadSettings(d)).theme).toBe('light');
   });
 
   it('ignores corrupted or unknown stored rows', async () => {
@@ -37,7 +37,7 @@ describe('local settings store', () => {
       { key: 'unknownKey', value: 'x', updatedAt: 0 },
     ]);
     const s = await loadSettings(d);
-    expect(s.theme).toBe('dark');
+    expect(s.theme).toBe(DEFAULT_SETTINGS.theme);
     expect('unknownKey' in s).toBe(false);
   });
 
@@ -50,12 +50,12 @@ describe('local settings store', () => {
 
   it('1.1.0: reset keeps the profile and the CV (user data), and an invalid CV falls back to the default', async () => {
     const d = fresh();
-    await saveSetting(d, 'theme', 'light');
+    await saveSetting(d, 'theme', 'dark');
     await saveSetting(d, 'userName', 'منى');
     await saveSetting(d, 'cv', { ...DEFAULT_SETTINGS.cv, phone: '0590000000' });
     await resetSettings(d);
     const s = await loadSettings(d);
-    expect(s.theme).toBe('dark');
+    expect(s.theme).toBe(DEFAULT_SETTINGS.theme);
     expect(s.userName).toBe('منى');
     expect(s.cv.phone).toBe('0590000000');
     await expect(saveSetting(d, 'cv', { name: 1 } as never)).rejects.toThrow();

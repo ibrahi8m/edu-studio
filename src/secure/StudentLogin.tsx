@@ -7,7 +7,7 @@ import { homeFor } from '../auth/types';
 import { ThemeButton } from '../app/ThemeButton';
 import { Guard } from './art';
 import { PicturePad } from './ui';
-import { SmWordmark } from './brand';
+import { AuthAside, SmWordmark } from './brand';
 import { play } from './fx';
 
 /** «أنا طالب»: pick your name from the class, then your two pictures in order. */
@@ -42,10 +42,11 @@ export function StudentLoginPage() {
   };
 
   return (
-    <main className="auth-wrap sm-login" data-testid="page-student-login">
+    <main className="auth-wrap has-aside sm-login" data-testid="page-student-login">
       <div className="auth-tools">
         <ThemeButton />
       </div>
+      <AuthAside />
       <section className="card auth-card sm-login-card">
         <div className="sm-login-head">
           <Guard size={96} mood="wave" className="sm-bob" />

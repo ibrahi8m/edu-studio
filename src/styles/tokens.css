@@ -27,8 +27,44 @@
   --ease: cubic-bezier(0.2, 0.7, 0.2, 1);
 }
 
-/* Dark (default brand look) */
+/* Light (default): clean white with one strong indigo */
 :root,
+:root[data-theme='light'] {
+  color-scheme: light;
+  --bg: #f6f5fb;
+  --bg-elev: #f1effa;
+  --surface: #ffffff;
+  --surface-2: #f6f5fb;
+  --surface-hover: #efedf9;
+  --border: #e6e3f1;
+  --border-strong: #cfcbe3;
+  --text: #1e1b3a;
+  --text-2: #545072;
+  --text-3: #6b6890;
+  --silver-1: #3a4350;
+  --silver-2: #5d6673;
+  --silver-3: #8b94a1;
+  --accent: #534ab7;
+  --accent-strong: #3c3489;
+  --accent-ink: #ffffff;
+  --accent-fill: #534ab7;
+  --accent-fill-hover: #3c3489;
+  --accent-soft: #eeedfe;
+  --accent-glow: rgba(83, 74, 183, 0.22);
+  --success: #15803d;
+  --success-soft: rgba(21, 128, 61, 0.1);
+  --warning: #b45309;
+  --warning-soft: rgba(180, 83, 9, 0.1);
+  --danger: #b91c1c;
+  --danger-soft: rgba(185, 28, 28, 0.1);
+  --success-text: #166534;
+  --warning-text: #92400e;
+  --danger-text: #991b1b;
+  --shadow: 0 1px 2px rgba(30, 27, 58, 0.04), 0 8px 24px rgba(30, 27, 58, 0.06);
+  --grid-line: transparent;
+}
+
+/* Dark (optional) */
 :root[data-theme='dark'] {
   color-scheme: dark;
   --bg: #0e1014;
@@ -64,37 +100,4 @@
   --grid-line: rgba(169, 177, 188, 0.06);
 }
 
-:root[data-theme='light'] {
-  color-scheme: light;
-  --bg: #f4f6f9;
-  --bg-elev: #eef1f5;
-  --surface: #ffffff;
-  --surface-2: #f6f8fb;
-  --surface-hover: #edf1f6;
-  --border: #dde2e9;
-  --border-strong: #c5ccd6;
-  --text: #11151b;
-  --text-2: #4a5361;
-  --text-3: #5a6371;
-  --silver-1: #3a4350;
-  --silver-2: #5d6673;
-  --silver-3: #8b94a1;
-  --accent: #1f5fd6;
-  --accent-strong: #1a52ba;
-  --accent-ink: #ffffff;
-  --accent-fill: #1f5fd6;
-  --accent-fill-hover: #1a52ba;
-  --accent-soft: rgba(31, 95, 214, 0.1);
-  --accent-glow: rgba(31, 95, 214, 0.22);
-  --success: #15803d;
-  --success-soft: rgba(21, 128, 61, 0.1);
-  --warning: #b45309;
-  --warning-soft: rgba(180, 83, 9, 0.1);
-  --danger: #b91c1c;
-  --danger-soft: rgba(185, 28, 28, 0.1);
-  --success-text: #166534;
-  --warning-text: #92400e;
-  --danger-text: #991b1b;
-  --shadow: 0 8px 24px rgba(17, 21, 27, 0.08);
-  --grid-line: rgba(17, 21, 27, 0.04);
-}
+

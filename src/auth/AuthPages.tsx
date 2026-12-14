@@ -8,16 +8,18 @@ import * as cloud from './cloud';
 import { refreshFromStorage, revalidate, setMode, signIn, useAuth } from './session';
 import { canAccess, homeFor, ROLE_LABEL } from './types';
 import { db } from '../db/db';
+import { AuthAside } from '../secure/brand';
 import { getLearner, saveLearner } from '../learner/db';
 
 /* ───────── shared frame ───────── */
 
 function AuthFrame({ title, children, testId }: { title: string; children: ReactNode; testId: string }) {
   return (
-    <main className="auth-wrap" data-testid={testId}>
+    <main className="auth-wrap has-aside" data-testid={testId}>
       <div className="auth-tools">
         <ThemeButton />
       </div>
+      <AuthAside />
       <section className="card auth-card">
         <div className="auth-brand">
           <BrandMark size={56} />

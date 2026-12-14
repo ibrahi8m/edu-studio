@@ -1,3 +1,5 @@
+import { Gamepad2, Images, WifiOff } from 'lucide-react';
+import { Guard } from './art';
 import { Wordmark } from '../components/Brand';
 
 export const PRODUCT = 'IBRAHI8M SECURE ME';
@@ -12,5 +14,33 @@ export function SmWordmark({ size = 'md' }: { size?: 'sm' | 'md' | 'lg' | 'xl' }
         {PRODUCT_SUB}
       </span>
     </span>
+  );
+}
+
+/** The indigo welcome panel beside every sign-in form. */
+export function AuthAside() {
+  return (
+    <aside className="sm-aside" aria-label={PRODUCT}>
+      <div className="sm-aside-top">
+        <span className="sm-aside-name" dir="ltr">
+          IBRAHI8M <b>SECURE ME</b>
+        </span>
+        <h2>تعلّم كيف تحمي معلوماتك</h2>
+        <p>رحلة تفاعلية في أمن وحماية المعلومات لطلاب الصف السادس.</p>
+      </div>
+      <Guard size={150} mood="wave" className="sm-aside-guard" />
+      <ul className="sm-aside-list">
+        <li>
+          <Gamepad2 size={18} aria-hidden="true" /> 7 محطات بألعاب قصيرة
+        </li>
+        <li>
+          <Images size={18} aria-hidden="true" /> الطالب يدخل بصورتين
+        </li>
+        <li>
+          <WifiOff size={18} aria-hidden="true" /> يعمل بدون إنترنت
+        </li>
+      </ul>
+      <p className="sm-aside-credit">إعداد: إبراهيم سمير الخطيب · إشراف: أ.د. مجدي عقل</p>
+    </aside>
   );
 }

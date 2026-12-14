@@ -115,7 +115,7 @@ export interface Settings {
 }
 
 export const DEFAULT_SETTINGS: Settings = {
-  theme: 'dark',
+  theme: 'light',
   fontScale: 1,
   motion: 'system',
   showSplash: true,

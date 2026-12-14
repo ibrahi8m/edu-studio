@@ -34,7 +34,7 @@ function applyToDocument(s: Settings, animate = false) {
   root.style.setProperty('--font-scale', String(s.fontScale));
   root.dataset.motion = motionAttr(s);
   root.dataset.motionLevel = s.motionLevel;
-  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', theme === 'light' ? '#F4F6F9' : '#0E1014');
+  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', theme === 'light' ? '#F6F5FB' : '#0E1014');
   try {
     localStorage.setItem(THEME_MIRROR, theme);
     localStorage.setItem(MOTION_MIRROR, motionAttr(s));
