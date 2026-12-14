@@ -21,6 +21,7 @@ import {
 import { AccountPage, UsersPage } from "../auth/UsersPages";
 import { StudentLoginPage } from "../secure/StudentLogin";
 import { CoverPage } from "../secure/Cover";
+import { JoinPage } from "../secure/Join";
 import { VoicesPage } from "../secure/VoicesPage";
 import { BattlePage } from "../secure/Battle";
 import { BagPage, GoalsPage, HookPage, MapPage } from "../secure/Mission";
@@ -47,6 +48,7 @@ function Root() {
           {/* sign-in screens are the only pages open without an account */}
           <Route path="login" element={<LoginPage />} />
           <Route path="welcome" element={<CoverPage />} />
+          <Route path="start" element={<JoinPage />} />
           <Route path="student-login" element={<StudentLoginPage />} />
           <Route path="setup" element={<SetupPage />} />
           <Route path="recover" element={<RecoverPage />} />

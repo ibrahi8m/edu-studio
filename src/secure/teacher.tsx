@@ -6,8 +6,8 @@ import * as local from '../auth/local';
 import { useAuth } from '../auth/session';
 import { useToast } from '../app/Toasts';
 import { OBJECTIVES, POST_PASS, POST_TEST, PRE_TEST, SKILLS, STATIONS, PICTURE_LABEL, skillScores, type PictureId, type Skill } from './content';
-import { deleteRecord, encodeRecord, importRecord, journeyPercent, stationsDone, useClassRecords, type StudentRecord } from './progress';
-import { Guard, PictureIcon } from './art';
+import { deleteRecord, encodeRecord, importRecord, journeyPercent, stationsDone, totalStars, useClassRecords, type StudentRecord } from './progress';
+import { AgentAvatar, Guard, PictureIcon } from './art';
 import { Stars } from './ui';
 import { STATION_COLOR, STATION_ICON, ThingIcon } from './icons';
 
@@ -169,6 +169,53 @@ function Stat({ label, value, testId }: { label: string; value: number; testId: 
 
 /* ───────── طلاب صفّي: add students and print their picture cards ───────── */
 
+function AgentsSection() {
+  const [agents, setAgents] = useState(() => local.listAgents());
+  const records = useClassRecords();
+  if (!agents.length)
+    return (
+      <section className="card" data-testid="agents-empty">
+        <h2 className="card-title">حرّاس هذا الجهاز</h2>
+        <p className="muted">لم ينضم أحد بعد. من الغلاف: «ابدأ المهمة» ← اكتب اسمك ← اختر شخصيتك.</p>
+      </section>
+    );
+  return (
+    <section className="card" data-testid="agents">
+      <h2 className="card-title">حرّاس هذا الجهاز ({agents.length})</h2>
+      <ul className="sm-agents">
+        {agents.map((a) => {
+          const rec = records.find((r) => r.key === a.id);
+          return (
+            <li key={a.id} data-testid="agent-row">
+              <AgentAvatar id={a.avatar} color={a.color} size={52} />
+              <span className="t">
+                <b>{a.displayName}</b>
+                <small dir="ltr">#{String(a.no).padStart(4, '0')}</small>
+              </span>
+              <span className="s">
+                ★ {totalStars(rec ?? null)} · {stationsDone(rec ?? null)}/{STATIONS.length}
+              </span>
+              <Link className="btn btn-ghost btn-sm" to={`/class/${encodeURIComponent(a.id)}`}>
+                التفاصيل
+              </Link>
+              <button
+                type="button"
+                className="btn btn-danger-ghost btn-sm"
+                onClick={() => {
+                  local.removeAgent(a.id);
+                  setAgents(local.listAgents());
+                }}
+              >
+                حذف
+              </button>
+            </li>
+          );
+        })}
+      </ul>
+    </section>
+  );
+}
+
 export function ClassListPage() {
   const toast = useToast();
   const { rows, refresh } = useClass();
@@ -204,8 +251,9 @@ export function ClassListPage() {
     <div className="page sm-teacher" data-testid="page-class">
       <header className="page-header">
         <h1>طلاب صفّي</h1>
-        <p className="page-subtitle">كل طالب يدخل باسمه وصورتين. اطبع البطاقات ووزّعها، وفي المحطة السادسة يختار كل طالب صوره الخاصة.</p>
+        <p className="page-subtitle">الطلاب ينضمّون بأنفسهم من الغلاف: يكتب الطالب اسمه ويختار شخصيته فتُطبع له بطاقة حارس. ويمكنك أيضًا إضافة طلاب بالصور.</p>
       </header>
+      <AgentsSection />
       <section className="card sm-no-print">
         <label className="field">
           <span className="field-label">أسماء الطلاب (اسم في كل سطر):</span>

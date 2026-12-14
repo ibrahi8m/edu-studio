@@ -397,7 +397,7 @@ export function PicturesGame({ onFinish }: GameProps) {
     }
     setBusy(true);
     try {
-      if (student) await local.setOwnPictures(picks);
+      if (student && local.usesPictures()) await local.setOwnPictures(picks);
       play('win');
       confetti(90);
       setState('saved');
@@ -412,7 +412,7 @@ export function PicturesGame({ onFinish }: GameProps) {
       {state === 'saved' ? (
         <div className="sm-done-box" data-testid="pictures-saved">
           <Guard size={90} mood="cheer" />
-          <b>{student ? 'صورك الجديدة جاهزة! من الآن تدخل بها.' : 'تطابقت الصورتان. (معاينة المعلم: لم يتغير شيء)'}</b>
+          <b>{student && local.usesPictures() ? 'صورك الجديدة جاهزة! من الآن تدخل بها.' : 'تطابقت الصورتان! هكذا تعمل كلمة المرور المصوّرة.'}</b>
           <button type="button" className="sm-cta" onClick={() => onFinish(1)} data-testid="game-done">
             تابع
           </button>

@@ -35,6 +35,8 @@ export interface LocalAccount {
   pic?: { salt: string; hash: string; iterations: number };
   /** SECURE ME: the starter pictures the teacher prints on the student's card. Removed once the student picks their own. */
   starterPics?: string[];
+  /** SECURE ME: a guardian (agent) who joined from the cover with a name, a character and a colour. No secret. */
+  agent?: { avatar: string; color: string; no: number };
   failed?: number;
   lockedUntil?: number;
   createdAt: number;
@@ -585,3 +587,88 @@ export async function recoverOwner(code: string, username: string, password: str
   write(fresh);
   return next.code;
 }
+
+
+/* ───────── SECURE ME: guardians who join from the cover (no password, students only) ───────── */
+
+export interface Agent {
+  id: string;
+  displayName: string;
+  avatar: string;
+  color: string;
+  no: number;
+  createdAt: number;
+}
+
+const toAgent = (a: LocalAccount): Agent => ({ id: a.id, displayName: a.displayName, avatar: a.agent!.avatar, color: a.agent!.color, no: a.agent!.no, createdAt: a.createdAt });
+
+/** The guardians on this device (names and characters only), newest first. */
+export function listAgents(): Agent[] {
+  return read()
+    .accounts.filter((a) => a.role === 'student' && a.agent && !a.disabled)
+    .sort((a, b) => b.updatedAt - a.updatedAt)
+    .map(toAgent);
+}
+
+function startSession(acc: LocalAccount): CurrentUser {
+  const now = Date.now();
+  writeSession({ accountId: acc.id, nonce: acc.nonce, issuedAt: now, expiresAt: now + SESSION_HOURS * 3600_000 });
+  return toUser(acc);
+}
+
+/** A new guardian: always a student account, signed in at once. */
+export async function createAgent(name: string, avatar: string, color: string): Promise<{ user: CurrentUser; agent: Agent }> {
+  const displayName = name.trim().replace(/\s+/g, ' ').slice(0, 40);
+  if (displayName.length < 2) throw new AuthError('اكتب اسمك (حرفان على الأقل).', 'weak');
+  const store = read();
+  if (store.accounts.some((a) => a.role === 'student' && a.displayName === displayName)) throw new AuthError('هذا الاسم موجود على هذا الجهاز. اختره من «أبطال هذا الجهاز» أو أضف اسم عائلتك.', 'exists');
+  const salt = randomB64(16);
+  const now = Date.now();
+  const no = 100 + store.accounts.filter((a) => a.agent).length + 1;
+  const acc: LocalAccount = {
+    id: newId(),
+    username: `g-${randomB64(9).replace(/[^A-Za-z0-9]/g, '').toLowerCase().slice(0, 10)}`,
+    displayName,
+    role: 'student',
+    salt,
+    hash: await hashPassword(randomB64(24), salt),
+    iterations: ITERATIONS,
+    nonce: randomB64(12),
+    learnerName: displayName,
+    agent: { avatar, color, no },
+    createdAt: now,
+    updatedAt: now,
+  };
+  const again = read();
+  again.accounts.push(acc);
+  write(again);
+  return { user: startSession(acc), agent: toAgent(acc) };
+}
+
+/** A returning guardian continues on this device. */
+export function continueAgent(id: string): CurrentUser {
+  const fresh = read();
+  const acc = fresh.accounts.find((a) => a.id === id && a.role === 'student' && a.agent);
+  if (!acc) throw new AuthError('لم نجد هذا البطل على هذا الجهاز.', 'invalid');
+  if (acc.disabled) throw new AuthError('هذا الحساب موقوف. تواصل مع معلمك.', 'disabled');
+  acc.updatedAt = Date.now();
+  write(fresh);
+  return startSession(acc);
+}
+
+/** The signed-in guardian's card details. */
+export function myAgent(): Agent | null {
+  const a = currentAccount();
+  return a?.agent ? toAgent(a) : null;
+}
+
+/** Teacher or admin: removes a guardian from this device. */
+export function removeAgent(id: string) {
+  requireRole('admin', 'teacher');
+  const s = read();
+  s.accounts = s.accounts.filter((a) => !(a.id === id && a.agent));
+  write(s);
+}
+
+/** Whether the signed-in student signs in with pictures (station 6 then saves their own). */
+export const usesPictures = () => !!currentAccount()?.pic;

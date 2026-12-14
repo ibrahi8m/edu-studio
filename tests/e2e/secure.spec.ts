@@ -46,7 +46,10 @@ async function teacherLogin(page: Page) {
 
 async function doPre(page: Page) {
   await page.goto('./#/learn/pre');
-  for (const a of PRE) await page.getByTestId(`option-${a}`).click();
+  for (const [k, a] of PRE.entries()) {
+    await expect(page.getByTestId('question')).toContainText(`سؤال ${k + 1} من`);
+    await page.getByTestId(`option-${a}`).click();
+  }
   await expect(page.getByTestId('pre-result')).toBeVisible();
 }
 
@@ -153,29 +156,38 @@ test('cover: signed-out visitors land on the cover and start the mission from it
   await expect(page.getByTestId('page-cover')).toContainText('إبراهيم سمير الخطيب');
   await noHorizontalScroll(page, 'cover');
   await page.getByTestId('cover-start').click();
-  await expect(page.getByTestId('page-student-login')).toBeVisible();
-  await expect(page.getByTestId('roster-name').filter({ hasText: 'نور سامي' })).toBeVisible();
+  await expect(page.getByTestId('page-join')).toBeVisible();
 });
 
-test('login page: the student door, wrong pictures refused, right pictures open the journey', async ({ page }) => {
-  const pics = await addStudents(page, ['ليان يوسف']);
+test('join: a student writes a name, picks a character, gets a printed card and comes back as the same guardian', async ({ page }) => {
+  await page.goto('./#/');
   await logoutAny(page);
   await page.goto('./#/login');
-  await expect(page.getByTestId('to-student-login')).toBeVisible();
   await page.getByTestId('to-student-login').click();
-  await expect(page.getByTestId('page-student-login')).toBeVisible();
-  await page.getByTestId('roster-name').filter({ hasText: 'ليان يوسف' }).click();
-  const right = pics['ليان يوسف'];
-  for (const p of [right[1], right[0]]) await page.getByTestId(`pic-${p}`).click();
-  await page.getByTestId('pad-submit').click();
-  await expect(page.getByTestId('auth-error')).toContainText('غير صحيح');
-  for (const p of right) await page.getByTestId(`pic-${p}`).click();
-  await page.getByTestId('pad-submit').click();
+  await expect(page.getByTestId('page-join')).toBeVisible();
+  await page.getByTestId('join-next').click();
+  await expect(page.getByTestId('join-error')).toBeVisible();
+  await page.getByTestId('join-name').fill('ليان يوسف');
+  await page.getByTestId('join-next').click();
+  await page.getByTestId('avatar-owl').click();
+  await page.getByTestId('join-print').click();
+  await expect(page.getByTestId('agent-card').last()).toContainText('ليان يوسف');
+  await page.getByTestId('join-enter').click();
   await expect(page.getByTestId('page-journey')).toBeVisible();
   await expect(page.getByTestId('student-chip')).toContainText('ليان يوسف');
-  // stations are locked until the pre-test
   await expect(page.getByTestId('station-card-secrets')).toHaveAttribute('aria-disabled', 'true');
   await noHorizontalScroll(page, 'journey');
+  await page.getByTestId('logout').click();
+  await expect(page.getByTestId('page-join')).toBeVisible();
+  // the same name is refused, the saved guardian continues
+  await page.getByTestId('join-name').fill('ليان يوسف');
+  await page.getByTestId('join-next').click();
+  await expect(page.getByTestId('join-error')).toContainText('موجود');
+  await page.getByTestId('join-agent').filter({ hasText: 'ليان يوسف' }).click();
+  await expect(page.getByTestId('page-journey')).toBeVisible();
+  // a student cannot open teacher pages
+  await page.goto('./#/class');
+  await expect(page.getByTestId('page-forbidden')).toBeVisible();
 });
 
 test('journey: two-question gate, a real station game with a hint, stars on the map, progress kept offline', async ({ page, context }) => {
@@ -231,7 +243,8 @@ test('one shared device: two students keep separate progress; a student cannot o
   await seedStations(page, ['secrets']);
   await page.goto('./#/learn');
   await page.getByTestId('logout').click();
-  await expect(page.getByTestId('page-student-login')).toBeVisible();
+  await expect(page.getByTestId('page-join')).toBeVisible();
+  await page.goto('./#/student-login');
   await page.getByTestId('roster-name').filter({ hasText: 'بيسان محمود' }).click();
   for (const p of pics['بيسان محمود']) await page.getByTestId(`pic-${p}`).click();
   await page.getByTestId('pad-submit').click();

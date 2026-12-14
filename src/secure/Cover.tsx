@@ -75,7 +75,7 @@ export function CoverPage() {
             </div>
           </dl>
           <div className="sm-cover-actions">
-            <Link to="/student-login" className="sm-cover-go" data-testid="cover-start" onClick={() => play('whoosh')}>
+            <Link to="/start" className="sm-cover-go" data-testid="cover-start" onClick={() => play('whoosh')}>
               <Play size={20} fill="currentColor" aria-hidden="true" /> ابدأ المهمة
             </Link>
             <Link to="/login" className="sm-cover-ghost" data-testid="cover-teacher">

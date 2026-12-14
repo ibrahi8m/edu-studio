@@ -115,9 +115,9 @@ export function LoginPage() {
   };
   return (
     <AuthFrame title="تسجيل الدخول" testId="page-login">
-      {mode === 'local' && (
-        <Link to="/student-login" className="btn btn-primary btn-lg sm-student-door" data-testid="to-student-login">
-          <Images size={20} aria-hidden="true" /> أنا طالب: الدخول بالصور
+      {(
+        <Link to="/start" className="btn btn-primary btn-lg sm-student-door" data-testid="to-student-login">
+          <Images size={20} aria-hidden="true" /> أنا طالب: اصنع بطاقتك وادخل
         </Link>
       )}
       <p className="sm-or">
@@ -509,7 +509,9 @@ export function RequireAuth({ children }: { children: ReactNode }) {
   useEffect(() => {
     void revalidate();
   }, [loc.pathname]);
-  if (mode === 'local' && !local.hasAccounts()) return <Navigate to="/setup" replace />;
+  const studentSide = loc.pathname === '/' || loc.pathname.startsWith('/learn');
+  // a fresh device opens on the cover: students never meet the teacher's first-run form
+  if (mode === 'local' && !local.hasAccounts()) return <Navigate to={studentSide ? '/welcome' : '/setup'} replace />;
   if (checking && !user) return <div className="auth-wrap" aria-busy="true" />;
   if (!user) return <Navigate to={loc.pathname === '/' || loc.pathname === '/learn' ? '/welcome' : `/login?next=${encodeURIComponent(loc.pathname + loc.search)}`} replace />;
   if (!canAccess(user.role, loc.pathname)) return <Forbidden home={homeFor(user.role)} />;

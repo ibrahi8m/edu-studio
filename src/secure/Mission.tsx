@@ -4,6 +4,8 @@ import { ArrowLeft, ArrowRight, Check, Lock, Play, RotateCcw, ShieldCheck, Star 
 import { OBJECTIVES, POST_PASS, POST_TEST, STATIONS, type StationId } from './content';
 import { allStationsDone, stationsDone, totalStars, updateMine, useMyRecord, type StudentRecord } from './progress';
 import { TeacherArt } from './art';
+import { AgentCard } from './Join';
+import * as local from '../auth/local';
 import { STATION_COLOR, STATION_ICON, ThingIcon } from './icons';
 import { confetti, play, praise, say } from './fx';
 import { Speak } from './ui';
@@ -381,9 +383,15 @@ export function BagPage() {
   const stars = totalStars(r);
   const lv = levelOf(stars);
   const done = STEPS.filter((s) => stepDone(s.id, r)).length;
+  const agent = local.myAgent();
   return (
     <div className="sm-lesson" data-testid="page-bag">
       <PageHead kicker="رحلتي" title="حقيبة إنجازاتي" />
+      {agent && (
+        <div className="sm-bag-card">
+          <AgentCard name={agent.displayName} avatar={agent.avatar} color={agent.color} no={agent.no} level={lv.name} />
+        </div>
+      )}
       <section className="sm-bag-hero">
         <div className="sm-bag-medal" data-level={lv.i}>
           <ThingIcon id="shield" size={70} />

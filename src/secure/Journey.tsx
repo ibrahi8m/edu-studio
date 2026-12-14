@@ -7,7 +7,8 @@ import { play as playMusic, stop as stopMusic } from '../audio/engine';
 import { BrandMark } from '../components/Brand';
 import { POST_PASS, STATIONS } from './content';
 import { journeyPercent, points, stationsDone, totalStars, useMyRecord } from './progress';
-import { TeacherArt, Tatreez } from './art';
+import { AgentAvatar, TeacherArt, Tatreez } from './art';
+import * as local from '../auth/local';
 import { ThingIcon } from './icons';
 import { FontToggle } from './ui';
 import { play, setSound, setVoice, useSoundOn, useVoiceOn } from './fx';
@@ -29,6 +30,7 @@ export function SecureLayout() {
   useLevelUp(stars);
   const musicOn = music.transport === 'playing';
   const calm = settings.motion === 'reduce';
+  const agent = student ? local.myAgent() : null;
   return (
     <div className={`sm-world ${calm ? 'is-calm' : ''}`} data-testid="student-shell">
       <header className="sm-hud">
@@ -72,6 +74,7 @@ export function SecureLayout() {
           <FontToggle />
           {user && (
             <span className="sm-pill sm-name" data-testid="student-chip">
+              {agent && <AgentAvatar id={agent.avatar} color={agent.color} size={24} />}
               {user.learnerName || user.displayName}
             </span>
           )}
@@ -82,7 +85,7 @@ export function SecureLayout() {
               onClick={async () => {
                 stopMusic();
                 await signOut();
-                navigate('/student-login', { replace: true });
+                navigate('/start', { replace: true });
               }}
               aria-label="خروج"
               data-testid="logout"
@@ -118,12 +121,18 @@ export function JourneyHome() {
   const stars = totalStars(r);
   const lv = levelOf(stars);
   const passed = (r?.post?.score ?? 0) >= POST_PASS;
+  const me = user?.role === 'student' ? local.myAgent() : null;
   return (
     <div className="sm-home" data-testid="page-journey">
       <section className="sm-hq">
         <div className="sm-hq-grid" aria-hidden="true" />
         <div className="sm-hq-text">
           <span className="sm-hq-tag">مقر المهمة · التكنولوجيا للصف السادس</span>
+          {me && (
+            <span className="sm-hq-agent">
+              <AgentAvatar id={me.avatar} color={me.color} size={40} /> بطاقة حارس <b dir="ltr">#{String(me.no).padStart(4, '0')}</b>
+            </span>
+          )}
           <h1>
             أهلًا {name}،
             <br />

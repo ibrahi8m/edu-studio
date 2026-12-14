@@ -560,3 +560,115 @@ export function TeacherArt({ size = 260, className = '' }: { size?: number; clas
 export function Tatreez({ className = '' }: { className?: string }) {
   return <span className={`sm-tatreez ${className}`} aria-hidden="true" />;
 }
+
+/* ───────── guardian characters for the agent card ───────── */
+
+export const AVATARS = [
+  { id: 'lion', name: 'الأسد' },
+  { id: 'fox', name: 'الثعلب' },
+  { id: 'panda', name: 'الباندا' },
+  { id: 'robot', name: 'الروبوت' },
+  { id: 'owl', name: 'البومة' },
+  { id: 'cat', name: 'القطة' },
+] as const;
+export const AGENT_COLORS = ['#16b8c9', '#1e7b4f', '#c8323c', '#e9a92a', '#6c5ce7'];
+
+function Face({ id }: { id: string }) {
+  const eye = (x: number, y: number, r = 6) => (
+    <g>
+      <circle cx={x} cy={y} r={r} fill="#14213d" />
+      <circle cx={x + r * 0.35} cy={y - r * 0.35} r={r * 0.35} fill="#fff" />
+    </g>
+  );
+  switch (id) {
+    case 'lion':
+      return (
+        <g>
+          {Array.from({ length: 14 }, (_, i) => (
+            <ellipse key={i} cx="60" cy="24" rx="12" ry="20" fill="#c87a1e" transform={`rotate(${i * (360 / 14)} 60 62)`} />
+          ))}
+          <circle cx="60" cy="62" r="32" fill="#f2b65a" />
+          <circle cx="36" cy="38" r="8" fill="#f2b65a" />
+          <circle cx="84" cy="38" r="8" fill="#f2b65a" />
+          {eye(48, 58)}
+          {eye(72, 58)}
+          <path d="M54 72 h12 l-6 7 z" fill="#7a3b2e" />
+          <path d="M52 82 q8 6 16 0" stroke="#7a3b2e" strokeWidth="3" fill="none" strokeLinecap="round" />
+        </g>
+      );
+    case 'fox':
+      return (
+        <g>
+          <path d="M26 30 L44 46 L34 62 Z M94 30 L76 46 L86 62 Z" fill="#e8742a" />
+          <path d="M60 30 C88 30 96 60 94 72 C88 92 70 98 60 98 C50 98 32 92 26 72 C24 60 32 30 60 30 Z" fill="#f08a3c" />
+          <path d="M26 72 C36 70 48 78 60 98 C72 78 84 70 94 72 C88 92 70 98 60 98 C50 98 32 92 26 72 Z" fill="#fff4e8" />
+          {eye(47, 62)}
+          {eye(73, 62)}
+          <ellipse cx="60" cy="80" rx="6" ry="4.5" fill="#14213d" />
+        </g>
+      );
+    case 'panda':
+      return (
+        <g>
+          <circle cx="32" cy="34" r="13" fill="#14213d" />
+          <circle cx="88" cy="34" r="13" fill="#14213d" />
+          <circle cx="60" cy="64" r="36" fill="#fff" />
+          <ellipse cx="45" cy="60" rx="10" ry="13" fill="#14213d" transform="rotate(-20 45 60)" />
+          <ellipse cx="75" cy="60" rx="10" ry="13" fill="#14213d" transform="rotate(20 75 60)" />
+          <circle cx="46" cy="60" r="4" fill="#fff" />
+          <circle cx="74" cy="60" r="4" fill="#fff" />
+          <ellipse cx="60" cy="78" rx="6" ry="4" fill="#14213d" />
+          <path d="M54 86 q6 5 12 0" stroke="#14213d" strokeWidth="3" fill="none" strokeLinecap="round" />
+        </g>
+      );
+    case 'robot':
+      return (
+        <g>
+          <path d="M60 18 V30" stroke="#9fb3cc" strokeWidth="4" />
+          <circle cx="60" cy="16" r="6" fill="#ff5d5d" />
+          <rect x="26" y="30" width="68" height="62" rx="18" fill="#dfe7f2" />
+          <rect x="34" y="44" width="52" height="28" rx="12" fill="#14213d" />
+          <circle cx="48" cy="58" r="6" fill="#16b8c9" />
+          <circle cx="72" cy="58" r="6" fill="#16b8c9" />
+          <rect x="46" y="78" width="28" height="6" rx="3" fill="#9fb3cc" />
+          <rect x="18" y="50" width="8" height="20" rx="4" fill="#9fb3cc" />
+          <rect x="94" y="50" width="8" height="20" rx="4" fill="#9fb3cc" />
+        </g>
+      );
+    case 'owl':
+      return (
+        <g>
+          <path d="M30 30 L42 42 M90 30 L78 42" stroke="#7a4b2a" strokeWidth="8" strokeLinecap="round" />
+          <ellipse cx="60" cy="66" rx="36" ry="34" fill="#9b6a43" />
+          <ellipse cx="60" cy="76" rx="22" ry="20" fill="#e9cfa8" />
+          <circle cx="45" cy="56" r="14" fill="#fff" />
+          <circle cx="75" cy="56" r="14" fill="#fff" />
+          {eye(45, 56, 7)}
+          {eye(75, 56, 7)}
+          <path d="M54 66 L60 76 L66 66 Z" fill="#e9a92a" />
+        </g>
+      );
+    default:
+      return (
+        <g>
+          <path d="M30 26 L46 44 L28 54 Z M90 26 L74 44 L92 54 Z" fill="#8c95a8" />
+          <circle cx="60" cy="64" r="34" fill="#a7b0c2" />
+          {eye(47, 60)}
+          {eye(73, 60)}
+          <path d="M56 72 h8 l-4 5 z" fill="#ff8fb0" />
+          <path d="M60 77 q-6 6 -12 2 M60 77 q6 6 12 2" stroke="#14213d" strokeWidth="2.5" fill="none" strokeLinecap="round" />
+          <path d="M28 70 h-14 M28 76 h-12 M92 70 h14 M92 76 h12" stroke="#14213d" strokeWidth="2" strokeLinecap="round" />
+        </g>
+      );
+  }
+}
+
+export function AgentAvatar({ id, color, size = 80, label }: { id: string; color: string; size?: number; label?: string }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 120 120" role={label ? 'img' : undefined} aria-label={label} aria-hidden={label ? undefined : true} className="sm-avatar-svg">
+      <circle cx="60" cy="60" r="58" fill={color} />
+      <circle cx="60" cy="60" r="58" fill="none" stroke="#fff" strokeWidth="4" opacity=".6" />
+      <Face id={id} />
+    </svg>
+  );
+}

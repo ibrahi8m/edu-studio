@@ -35,7 +35,7 @@ export function AuthAside() {
           <Gamepad2 size={18} aria-hidden="true" /> 7 محطات بألعاب قصيرة
         </li>
         <li>
-          <Images size={18} aria-hidden="true" /> الطالب يدخل بصورتين
+          <Images size={18} aria-hidden="true" /> الطالب يصنع بطاقة حارس ويدخل
         </li>
         <li>
           <WifiOff size={18} aria-hidden="true" /> يعمل بدون إنترنت

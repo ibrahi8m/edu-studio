@@ -77,6 +77,22 @@ export async function signInWithPictures(id: string, picks: string[]): Promise<C
   return user;
 }
 
+/** SECURE ME: a new guardian from the cover (always a student, local only). */
+export async function joinAsAgent(name: string, avatar: string, color: string) {
+  const r = await local.createAgent(name, avatar, color);
+  if (getMode() !== 'local') setMode('local');
+  emit({ mode: 'local', user: r.user, expired: false, checking: false });
+  return r;
+}
+
+/** SECURE ME: a returning guardian on this device. */
+export function continueAsAgent(id: string): CurrentUser {
+  const user = local.continueAgent(id);
+  if (getMode() !== 'local') setMode('local');
+  emit({ mode: 'local', user, expired: false, checking: false });
+  return user;
+}
+
 export async function signOut() {
   if (getMode() === 'cloud') await cloud.cloudLogout();
   else local.logout();
