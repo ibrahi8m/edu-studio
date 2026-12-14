@@ -1,17 +1,12 @@
 import {
-  BarChart3,
   BookOpen,
-  DatabaseBackup,
-  FolderKanban,
   LayoutDashboard,
-  Library,
-  ListChecks,
   MonitorPlay,
-  Palette,
+  ScanLine,
   Settings,
+  ShieldCheck,
   Sparkles,
   UserRound,
-  IdCard,
   UsersRound,
   KeyRound,
   type LucideIcon,
@@ -34,20 +29,15 @@ export interface NavItem {
 }
 
 export const NAV: NavItem[] = [
-  { path: '/', label: 'لوحة التحكم', short: 'الرئيسية', icon: LayoutDashboard, group: 'main', phase: 0, mobilePrimary: true },
-  { path: '/projects', label: 'المحتوى التعليمي', short: 'المحتوى', icon: FolderKanban, group: 'authoring', phase: 1, mobilePrimary: true },
-  { path: '/builder', label: 'منشئ الدروس', short: 'الدروس', icon: BookOpen, group: 'authoring', phase: 2 },
-  { path: '/studio', label: 'استوديو التصميم', short: 'الاستوديو', icon: Palette, group: 'authoring', phase: 5 },
-  { path: '/quizzes', label: 'منشئ الاختبارات', short: 'الاختبارات', icon: ListChecks, group: 'authoring', phase: 3 },
-  { path: '/ai-studio', label: 'IBRAHI8M AI Design Studio', short: 'AI Studio', icon: Sparkles, group: 'authoring', phase: 9 },
-  { path: '/learn', label: 'بيئة المتعلم', short: 'المتعلم', icon: MonitorPlay, group: 'delivery', phase: 4, mobilePrimary: true },
-  { path: '/results', label: 'النتائج والتحليلات', short: 'النتائج', icon: BarChart3, group: 'delivery', phase: 4, mobilePrimary: true },
-  { path: '/library', label: 'المكتبة المحلية', short: 'المكتبة', icon: Library, group: 'management', phase: 6 },
-  { path: '/backup', label: 'الاستيراد والتصدير', short: 'النسخ', icon: DatabaseBackup, group: 'management', phase: 6 },
-  { path: '/me', label: 'صاحب المشروع', short: 'صاحب المشروع', icon: IdCard, group: 'management', phase: 9 },
+  { path: '/', label: 'لوحة الصف', short: 'الصف', icon: LayoutDashboard, group: 'main', phase: 0, mobilePrimary: true },
+  { path: '/class', label: 'طلاب صفّي', short: 'الطلاب', icon: UsersRound, group: 'main', phase: 0, mobilePrimary: true },
+  { path: '/receive', label: 'استلام النتائج', short: 'الاستلام', icon: ScanLine, group: 'main', phase: 0, mobilePrimary: true },
+  { path: '/learn', label: 'معاينة رحلة الطالب', short: 'الرحلة', icon: MonitorPlay, group: 'delivery', phase: 0, mobilePrimary: true },
+  { path: '/guide', label: 'دليل المعلم', short: 'الدليل', icon: BookOpen, group: 'delivery', phase: 0 },
+  { path: '/ai-studio', label: 'IBRAHI8M AI Design Studio', short: 'AI Studio', icon: Sparkles, group: 'delivery', phase: 9 },
+  { path: '/users', label: 'المستخدمون والصلاحيات', short: 'المستخدمون', icon: ShieldCheck, group: 'management', phase: 9 },
   { path: '/settings', label: 'الإعدادات', short: 'الإعدادات', icon: Settings, group: 'management', phase: 0 },
   { path: '/about', label: 'عن المشروع', short: 'عن المشروع', icon: UserRound, group: 'management', phase: 0 },
-  { path: '/users', label: 'المستخدمون والصلاحيات', short: 'المستخدمون', icon: UsersRound, group: 'management', phase: 9 },
   { path: '/account', label: 'حسابي', short: 'حسابي', icon: KeyRound, group: 'management', phase: 9 },
 ];
 
@@ -59,8 +49,8 @@ export function useNav(): NavItem[] {
 
 export const GROUP_LABEL: Record<NavGroup, string> = {
   main: '',
-  authoring: 'التأليف',
-  delivery: 'التقديم للمتعلم',
+  authoring: '',
+  delivery: 'التعلّم',
   management: 'الإدارة',
 };
 

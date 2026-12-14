@@ -35,8 +35,8 @@ export function canAccess(role: Role, path: string): boolean {
   const starts = (...xs: string[]) => xs.some((x) => p === x || p.startsWith(`${x}/`));
   if (starts('/account', '/about', '/login', '/setup')) return true;
   if (role === 'admin') return true;
-  if (role === 'student') return starts('/learn', '/take');
-  // teacher: authoring, delivery and the owner page (read only); no users, backup or general settings
+  if (role === 'student') return starts('/learn');
+  // teacher: the class, results, guide, AI studio and the journey preview; no users or general settings
   return !starts('/users', '/backup', '/settings');
 }
 

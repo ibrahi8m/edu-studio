@@ -1,26 +1,20 @@
 import { Link } from 'react-router-dom';
-import { ArrowLeft, Compass, FlaskConical, GraduationCap, Info, Layers, Sparkles, Target } from 'lucide-react';
+import { ArrowLeft, BookOpen, Compass, GraduationCap, Lock, Target, WifiOff } from 'lucide-react';
 import { PROJECT_INFO } from '../app/project';
-import { BrandGlyph, Portrait, Wordmark } from '../components/Brand';
+import { Portrait, Wordmark } from '../components/Brand';
 import { Card } from '../components/ui';
-import { DB_NAME, SCHEMA_VERSION } from '../db/db';
-import { DEMO_PROJECT_ID } from '../demo/content';
-import { DemoInstallButton, useDemoInstalled } from '../demo/DemoUI';
+import { OBJECTIVES } from '../secure/content';
 
-/** Plan §9: every pedagogical principle has something concrete in the app to show during the discussion. */
-const PRINCIPLES: { title: string; how: string; to: string; where: string }[] = [
-  { title: 'أهداف قابلة للقياس', how: 'محرر أهداف بنموذج ABCD وبنك أفعال بلوم، وفاحص صياغة ينبّه إلى الأفعال غير القابلة للقياس.', to: '/builder', where: 'منشئ الدروس' },
-  { title: 'المواءمة', how: 'مصفوفة لكل درس تربط كل هدف بالمحتوى والنشاط، وتلوّن الهدف غير المغطى بلون تحذيري.', to: '/builder', where: 'محرر الدرس ← المواءمة' },
-  { title: 'تصنيف بلوم', how: 'مستوى لكل هدف وسؤال، وتوزيع المستويات في كل اختبار، والأداء حسب المستوى في النتائج.', to: '/quizzes', where: 'منشئ الاختبارات' },
-  { title: 'الوسائط المتعددة', how: 'صور وصوت وفيديو محفوظة على الجهاز، بنص بديل ونص مكتوب للصوت.', to: '/library', where: 'المكتبة' },
-  { title: 'التغذية الراجعة', how: 'تغذية لكل خيار خاطئ تشرح سبب الخطأ، بعد كل سؤال أو بعد التسليم.', to: '/quizzes', where: 'إعدادات الاختبار' },
-  { title: 'التقويم التكويني', how: 'تحليل لكل سؤال ولكل هدف يحدد نسبة الإتقان والأهداف التي تحتاج إعادة تدريس.', to: '/results', where: 'النتائج والتحليلات' },
-  { title: 'سهولة الوصول', how: 'تكبير الخط، وسمة فاتحة للإسقاط، وتنقل كامل بلوحة المفاتيح، ونص بديل للصور.', to: '/settings', where: 'الإعدادات' },
+/** Every ADDIE phase has something in the app to open and show during the discussion. */
+const ADDIE: { phase: string; how: string; to: string; where: string }[] = [
+  { phase: 'التحليل', how: 'طلاب الصف السادس في غزة، وأجهزة قليلة ومشتركة، واتصال متقطع. «بوابة الحارس» تقيس المهارات الأربع قبل الرحلة.', to: '/learn/pre', where: 'بوابة الحارس' },
+  { phase: 'التصميم', how: 'ستة نتاجات من الدرس، وسبع محطات بترتيب الكتاب (ص36–43)، ومعيار إتقان 80%.', to: '/guide', where: 'دليل المعلم' },
+  { phase: 'التطوير', how: 'محطات فيها «تعلّم ← جرّب ← تحقّق»، ورسوم خاصة بالمشروع، ولعبتان، ودخول الطالب بكلمة سر مصوّرة.', to: '/learn', where: 'رحلة الطالب' },
+  { phase: 'التنفيذ', how: 'جهاز واحد لصف كامل: لكل طالب حسابه وتقدّمه، ويعمل كل شيء دون إنترنت.', to: '/class', where: 'طلاب صفّي' },
+  { phase: 'التقويم', how: 'اختبار قبلي وبعدي لكل مهارة، وخريطة حرارية للصف، وتقرير لكل طالب، واستلام النتائج بـ QR.', to: '/', where: 'لوحة الصف' },
 ];
 
 export function About() {
-  const demo = useDemoInstalled();
-
   return (
     <div className="page" data-testid="page-about">
       <section className="about-hero">
@@ -29,13 +23,15 @@ export function About() {
         </div>
         <div className="about-text">
           <span className="about-kicker">{PROJECT_INFO.ownerLabel}</span>
-          <h1 className="about-name" data-testid="about-name">{PROJECT_INFO.owner}</h1>
+          <h1 className="about-name" data-testid="about-name">
+            {PROJECT_INFO.owner}
+          </h1>
           <p className="about-brand" aria-label={PROJECT_INFO.product}>
             <span dir="ltr" className="ltr-run">
-              <Wordmark size="md" /> EDU STUDIO
+              <Wordmark size="md" /> SECURE ME
             </span>
           </p>
-          <p className="hero-slogan" dir="ltr">Create. Teach. Inspire.</p>
+          <p className="hero-slogan">رحلة تفاعلية في أمن وحماية المعلومات</p>
           <dl className="kv about-kv" data-testid="about-info">
             {PROJECT_INFO.rows.map(([k, v]) => (
               <div key={k} className="kv-row">
@@ -43,97 +39,53 @@ export function About() {
                 <dd>{v}</dd>
               </div>
             ))}
+            <div className="kv-row">
+              <dt>المحتوى</dt>
+              <dd>التكنولوجيا للصف السادس الأساسي، الوحدة الثانية، الدرس الثالث «أمن وحماية المعلومات»، ص36–43</dd>
+            </div>
           </dl>
         </div>
       </section>
 
       <div className="about-grid">
-        <Card title="فكرة المشروع" icon={Compass}>
-          <p>منصة عربية تساعد المعلم على تصميم المحتوى التعليمي الرقمي من الهدف حتى التقويم، وتعمل وظائفها الأساسية دون إنترنت.</p>
+        <Card title="المشكلة" icon={Compass}>
+          <p>في مدارس الخيام ومراكز الإيواء الأجهزة قليلة ومشتركة، والإنترنت متقطع. أغلب التطبيقات التعليمية تفترض جهازًا لكل طالب واتصالًا دائمًا، وتبقى النتائج على جهاز الطالب فلا يراها المعلم.</p>
+        </Card>
+        <Card title="الفكرة" icon={Lock}>
+          <p>الطالب يتعلم أمن المعلومات وهو يمارسه: يدخل بهويته وكلمة مرور مصوّرة يصممها بنفسه، ويرى في التطبيق نفسه تحديد الهوية والمصادقة ونطاق الصلاحيات. والمعلم يتابع مستوى كل طالب دون إنترنت.</p>
         </Card>
         <Card title="السياق الأكاديمي" icon={GraduationCap}>
           <p>
             مشروع مساق {PROJECT_INFO.rows[1][1]} ضمن برنامج {PROJECT_INFO.rows[0][1]}، {PROJECT_INFO.rows[2][1]}.
           </p>
         </Card>
+        <Card title="يعمل دون إنترنت" icon={WifiOff}>
+          <p>على المتصفح (جوال وحاسوب) وWindows وAndroid. البيانات على الجهاز، والنتائج تنتقل بين الأجهزة برمز QR.</p>
+        </Card>
       </div>
 
-      <Card title="الأساس التربوي داخل التطبيق" icon={Target} testId="about-principles">
-        <p className="muted">كل مبدأ تربوي يقابله عنصر يمكن فتحه وعرضه الآن.</p>
+      <Card title="النتاجات" icon={Target}>
+        <ol>
+          {OBJECTIVES.map((o) => (
+            <li key={o}>{o}</li>
+          ))}
+        </ol>
+      </Card>
+
+      <Card title="التصميم وفق نموذج ADDIE" icon={BookOpen} testId="about-principles">
+        <p className="muted">كل مرحلة يقابلها جزء يمكن فتحه وعرضه الآن.</p>
         <ul className="principles">
-          {PRINCIPLES.map((p) => (
-            <li key={p.title} className="principle">
-              <strong>{p.title}</strong>
+          {ADDIE.map((p) => (
+            <li key={p.phase} className="principle">
+              <strong>{p.phase}</strong>
               <span>{p.how}</span>
               <Link to={p.to} className="principle-link" data-testid="principle-link">
                 {p.where} <ArrowLeft size={14} aria-hidden="true" />
               </Link>
             </li>
           ))}
-          <li className="principle">
-            <strong>بطاقة القرار التربوي</strong>
-            <span>«لماذا صُمم الدرس هكذا؟»: الأهداف والاستراتيجية والتقويم ومبرراتها في صفحة واحدة تُعرض على الشاشة.</span>
-            {demo ? (
-              <Link to="/preview/demo-lesson-1?notes=1" className="principle-link" data-testid="principle-link">
-                مثال من المشروع التجريبي <ArrowLeft size={14} aria-hidden="true" />
-              </Link>
-            ) : (
-              <Link to="/builder" className="principle-link" data-testid="principle-link">
-                معاينة أي درس <ArrowLeft size={14} aria-hidden="true" />
-              </Link>
-            )}
-          </li>
         </ul>
-      </Card>
-
-      <div className="about-grid">
-        <Card title="الهوية" icon={Sparkles} testId="about-identity">
-          <div className="identity">
-            <BrandGlyph height={112} />
-            <div>
-              <p>
-                الرقم <strong>8</strong> في الاسم هو الروبوت نفسه: الحلقة العليا رأس بعينين مضيئتين، والسفلى دائرة كهربائية متصلة لا تنقطع، رمزًا للتعلم المستمر.
-              </p>
-              <ul className="swatches" aria-label="ألوان الهوية">
-                <li><span className="swatch" style={{ background: '#0E1014' }} aria-hidden="true" /> فحمي</li>
-                <li><span className="swatch" style={{ background: '#A9B1BC' }} aria-hidden="true" /> فضي</li>
-                <li><span className="swatch" style={{ background: '#2F7BFF' }} aria-hidden="true" /> أزرق كهربائي</li>
-              </ul>
-            </div>
-          </div>
-        </Card>
-        <Card title="عن التطبيق" icon={Layers} testId="about-app">
-          <dl className="kv">
-            <dt>الإصدار</dt>
-            <dd dir="ltr" data-testid="about-version">{__APP_VERSION__}</dd>
-            <dt>قاعدة البيانات</dt>
-            <dd dir="ltr">{DB_NAME} · v{SCHEMA_VERSION}</dd>
-            <dt>الأجهزة</dt>
-            <dd>الكمبيوتر (تطبيق سطح مكتب أو متصفح) والجوال (تطبيق ويب مثبّت)</dd>
-            <dt>الإنترنت</dt>
-            <dd>غير مطلوب في أي وظيفة أساسية؛ البيانات على الجهاز فقط</dd>
-          </dl>
-          <Link to="/settings" className="card-link">
-            <Info size={16} aria-hidden="true" /> الإعدادات وحالة التخزين
-          </Link>
-        </Card>
-      </div>
-
-      <Card title="جرّب التطبيق" icon={FlaskConical} testId="about-demo">
-        {demo ? (
-          <p>
-            المشروع التجريبي «وحدة الأمن الرقمي» موجود على هذا الجهاز.{' '}
-            <Link to={`/projects/${DEMO_PROJECT_ID}`} data-testid="about-demo-open">
-              افتحه
-            </Link>
-            ، أو ادخل <Link to="/learn">بيئة المتعلم</Link> باسم أحد طلابه، أو راجع <Link to="/results">نتائجهم</Link>.
-          </p>
-        ) : (
-          <>
-            <p>مشروع جاهز من ثلاثة دروس واختبارات ونتائج عشرة طلاب تجريبيين، لتجربة كل وظيفة دون إعداد. يُحذف متى شئت دون أن يمس مشاريعك.</p>
-            <DemoInstallButton className="btn btn-primary" />
-          </>
-        )}
+        <p className="muted">فوائد التصميم يدعمها بناء المشروع، أما أثره الفعلي في التحصيل فيحتاج تجربة صفية وتوثيق نتائجها.</p>
       </Card>
     </div>
   );

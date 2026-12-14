@@ -69,6 +69,14 @@ export async function signIn(login: string, password: string): Promise<CurrentUs
   return user;
 }
 
+/** SECURE ME: a student signs in with their three pictures (local accounts only). */
+export async function signInWithPictures(id: string, picks: string[]): Promise<CurrentUser> {
+  const user = await local.pictureLogin(id, picks);
+  if (getMode() !== 'local') setMode('local');
+  emit({ mode: 'local', user, expired: false, checking: false });
+  return user;
+}
+
 export async function signOut() {
   if (getMode() === 'cloud') await cloud.cloudLogout();
   else local.logout();

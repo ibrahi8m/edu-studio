@@ -5,7 +5,7 @@
 export const PROJECT_INFO = {
   owner: 'إبراهيم سمير الخطيب',
   ownerLabel: 'صاحب المشروع ومصممه',
-  product: 'IBRAHI8M EDU STUDIO',
+  product: 'IBRAHI8M SECURE ME',
   rows: [
     ['البرنامج الأكاديمي', 'ماجستير المناهج وطرق التدريس'],
     ['المساق', 'تصميم المحتوى الرقمي'],

@@ -1,6 +1,6 @@
 import { useEffect, useId, useState, type FormEvent, type ReactNode } from 'react';
 import { Link, Navigate, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
-import { Cloud, HardDrive, KeyRound, LogIn, ShieldAlert, ShieldCheck, UserPlus } from 'lucide-react';
+import { Cloud, HardDrive, Images, KeyRound, LogIn, ShieldAlert, ShieldCheck, UserPlus } from 'lucide-react';
 import { BrandMark, Wordmark } from '../components/Brand';
 import { ThemeButton } from '../app/ThemeButton';
 import * as local from './local';
@@ -24,7 +24,7 @@ function AuthFrame({ title, children, testId }: { title: string; children: React
           <div>
             <Wordmark size="md" />
             <span className="brand-sub" dir="ltr">
-              EDU STUDIO
+              SECURE ME
             </span>
           </div>
         </div>
@@ -113,6 +113,14 @@ export function LoginPage() {
   };
   return (
     <AuthFrame title="تسجيل الدخول" testId="page-login">
+      {mode === 'local' && (
+        <Link to="/student-login" className="btn btn-primary btn-lg sm-student-door" data-testid="to-student-login">
+          <Images size={20} aria-hidden="true" /> أنا طالب: الدخول بالصور
+        </Link>
+      )}
+      <p className="sm-or">
+        <span>أو دخول المعلم والإدارة</span>
+      </p>
       <ModeSwitch />
       {(expired || params.get('expired')) && (
         <p className="auth-note" role="status" data-testid="session-expired">

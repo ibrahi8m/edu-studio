@@ -27,7 +27,7 @@ export function Splash({ onDone, ownerName }: { onDone: () => void; ownerName: s
         <div className="splash-brand">
           <BrandGlyph height={84} className="splash-glyph" />
           <Wordmark size="xl" />
-          <span className="splash-product" dir="ltr">EDU STUDIO</span>
+          <span className="splash-product" dir="ltr">SECURE ME</span>
           <span className="splash-slogan" dir="ltr">Create. Teach. Inspire.</span>
           <span className="splash-ar">استوديو تصميم المحتوى التعليمي الرقمي</span>
           <span className="splash-progress" aria-hidden="true">

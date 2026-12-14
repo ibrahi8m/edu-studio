@@ -61,7 +61,7 @@ export function BrandLockup({ compact = false }: { compact?: boolean }) {
       <BrandMark size={compact ? 32 : 38} />
       <span className="brand-lockup-text">
         <Wordmark size="sm" />
-        {!compact && <span className="brand-sub" dir="ltr">EDU STUDIO</span>}
+        {!compact && <span className="brand-sub" dir="ltr">SECURE ME</span>}
       </span>
     </span>
   );

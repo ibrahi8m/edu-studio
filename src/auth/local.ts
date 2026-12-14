@@ -31,6 +31,10 @@ export interface LocalAccount {
   nonce: string;
   disabled?: boolean;
   learnerName?: string;
+  /** SECURE ME: a student's picture password (3 pictures in order), stored only as a PBKDF2 hash. */
+  pic?: { salt: string; hash: string; iterations: number };
+  /** SECURE ME: the starter pictures the teacher prints on the student's card. Removed once the student picks their own. */
+  starterPics?: string[];
   failed?: number;
   lockedUntil?: number;
   createdAt: number;
@@ -232,9 +236,9 @@ export function logout() {
   writeSession(null);
 }
 
-export function listAccounts(): Omit<LocalAccount, 'salt' | 'hash' | 'nonce'>[] {
+export function listAccounts(): Omit<LocalAccount, 'salt' | 'hash' | 'nonce' | 'pic'>[] {
   requireRole('admin');
-  return read().accounts.map(({ salt: _s, hash: _h, nonce: _n, ...rest }) => rest);
+  return read().accounts.map(({ salt: _s, hash: _h, nonce: _n, pic: _p, ...rest }) => rest);
 }
 
 export async function createAccount(input: { username: string; displayName: string; password: string; role: Role; learnerName?: string }): Promise<LocalAccount> {
@@ -314,6 +318,160 @@ export async function registerLocal(input: { username: string; password: string 
   again.accounts.push(acc);
   write(again);
   return { username, learnerName: displayName };
+}
+
+/* ───────── SECURE ME: class list and picture passwords ───────── */
+
+export const PICTURE_IDS = ['sun', 'moon', 'star', 'tree', 'flower', 'cat', 'fish', 'bird', 'apple', 'ball', 'car', 'house'];
+const PIC_LEN = 3;
+
+function checkPicks(picks: string[]): string | null {
+  if (!Array.isArray(picks) || picks.length !== PIC_LEN) return `اختر ${PIC_LEN} صور.`;
+  if (picks.some((p) => !PICTURE_IDS.includes(p))) return 'صورة غير معروفة.';
+  if (new Set(picks).size !== picks.length) return 'اختر صورًا مختلفة، دون تكرار.';
+  return null;
+}
+async function picRecord(picks: string[]) {
+  const salt = randomB64(16);
+  return { salt, hash: await hashPassword(`pic:${picks.join('-')}`, salt), iterations: ITERATIONS };
+}
+export function randomPicks(): string[] {
+  const pool = [...PICTURE_IDS];
+  const out: string[] = [];
+  const r = crypto.getRandomValues(new Uint32Array(PIC_LEN));
+  for (let i = 0; i < PIC_LEN; i++) out.push(pool.splice(r[i] % pool.length, 1)[0]);
+  return out;
+}
+
+export interface ClassStudent {
+  id: string;
+  displayName: string;
+  /** The teacher's printed card: only while the student still uses the starter pictures. */
+  starterPics?: string[];
+  ownPics: boolean;
+  disabled: boolean;
+  createdAt: number;
+}
+
+/** Names shown on the sign-in screen so a student can find theirs (names only, nothing else). */
+export function classRoster(): { id: string; displayName: string }[] {
+  return read()
+    .accounts.filter((a) => a.role === 'student' && a.pic && !a.disabled)
+    .sort((a, b) => a.displayName.localeCompare(b.displayName, 'ar'))
+    .map((a) => ({ id: a.id, displayName: a.displayName }));
+}
+
+/** Teacher or admin: the class with the printable starter pictures. */
+export function listClass(): ClassStudent[] {
+  requireRole('admin', 'teacher');
+  return read()
+    .accounts.filter((a) => a.role === 'student' && a.pic)
+    .sort((a, b) => a.displayName.localeCompare(b.displayName, 'ar'))
+    .map((a) => ({ id: a.id, displayName: a.displayName, starterPics: a.starterPics, ownPics: !a.starterPics, disabled: !!a.disabled, createdAt: a.createdAt }));
+}
+
+/** Teacher or admin: adds a student who signs in with pictures. The account is always a student. */
+export async function addPictureStudent(name: string): Promise<ClassStudent> {
+  requireRole('admin', 'teacher');
+  const displayName = name.trim().replace(/\s+/g, ' ').slice(0, 60);
+  if (displayName.length < 2) throw new AuthError('اكتب اسم الطالب (حرفان على الأقل).', 'weak');
+  if (read().accounts.some((a) => a.role === 'student' && a.displayName === displayName)) throw new AuthError('هذا الاسم موجود في الصف. أضف اسم العائلة للتمييز.', 'exists');
+  const picks = randomPicks();
+  const salt = randomB64(16);
+  const now = Date.now();
+  const acc: LocalAccount = {
+    id: newId(),
+    username: `st-${randomB64(9).replace(/[^A-Za-z0-9]/g, '').toLowerCase().slice(0, 10)}`,
+    displayName,
+    role: 'student',
+    salt,
+    // a random text password nobody knows: picture students never sign in with text
+    hash: await hashPassword(randomB64(24), salt),
+    iterations: ITERATIONS,
+    nonce: randomB64(12),
+    learnerName: displayName,
+    pic: await picRecord(picks),
+    starterPics: picks,
+    createdAt: now,
+    updatedAt: now,
+  };
+  const again = read();
+  if (again.accounts.some((a) => a.role === 'student' && a.displayName === displayName)) throw new AuthError('هذا الاسم موجود في الصف.', 'exists');
+  again.accounts.push(acc);
+  write(again);
+  return { id: acc.id, displayName, starterPics: picks, ownPics: false, disabled: false, createdAt: now };
+}
+
+/** Teacher or admin: new starter pictures for a student who forgot theirs (the old ones stop working). */
+export async function resetStudentPictures(id: string): Promise<string[]> {
+  requireRole('admin', 'teacher');
+  const picks = randomPicks();
+  const pic = await picRecord(picks);
+  mutate(id, (a) => {
+    if (a.role !== 'student' || !a.pic) throw new AuthError('ليس طالبًا بكلمة سر مصوّرة.', 'forbidden');
+    a.pic = pic;
+    a.starterPics = picks;
+    a.nonce = randomB64(12);
+    a.failed = 0;
+    a.lockedUntil = undefined;
+  });
+  return picks;
+}
+
+/** Teacher or admin: removes a picture student from the class (their saved results stay with the teacher). */
+export function removePictureStudent(id: string) {
+  requireRole('admin', 'teacher');
+  const store = read();
+  const a = store.accounts.find((x) => x.id === id);
+  if (!a || a.role !== 'student' || !a.pic) throw new AuthError('ليس طالبًا في الصف.', 'not-found');
+  store.accounts = store.accounts.filter((x) => x.id !== id);
+  write(store);
+}
+
+/** A student signs in with their three pictures in order. Same lockout as text passwords. */
+export async function pictureLogin(id: string, picks: string[]): Promise<CurrentUser> {
+  const invalid = new AuthError('الصور أو ترتيبها غير صحيح. حاول مرة أخرى.', 'invalid');
+  const a = read().accounts.find((x) => x.id === id && x.role === 'student' && x.pic);
+  if (!a) throw invalid;
+  if (a.lockedUntil && Date.now() < a.lockedUntil) throw new AuthError(`محاولات كثيرة خاطئة. حاول بعد ${Math.ceil((a.lockedUntil - Date.now()) / 1000)} ثانية.`, 'locked');
+  if (a.disabled) throw new AuthError('هذا الحساب موقوف. تواصل مع معلمك.', 'disabled');
+  const ok = !checkPicks(picks) && same(await hashPassword(`pic:${picks.join('-')}`, a.pic!.salt, a.pic!.iterations), a.pic!.hash);
+  const fresh = read();
+  const acc = fresh.accounts.find((x) => x.id === id)!;
+  if (!ok) {
+    acc.failed = (acc.failed ?? 0) + 1;
+    if (acc.failed >= MAX_FAILS) {
+      acc.lockedUntil = Date.now() + LOCK_MS;
+      acc.failed = 0;
+    }
+    write(fresh);
+    throw invalid;
+  }
+  acc.failed = 0;
+  acc.lockedUntil = undefined;
+  write(fresh);
+  const now = Date.now();
+  writeSession({ accountId: acc.id, nonce: acc.nonce, issuedAt: now, expiresAt: now + SESSION_HOURS * 3600_000 });
+  return toUser(acc);
+}
+
+/** Station 6: the signed-in student replaces the starter pictures with their own. */
+export async function setOwnPictures(picks: string[]) {
+  const me = requireRole('student');
+  if (!me.pic) throw new AuthError('حسابك لا يستخدم كلمة سر مصوّرة.', 'forbidden');
+  const e = checkPicks(picks);
+  if (e) throw new AuthError(e, 'weak');
+  const pic = await picRecord(picks);
+  mutate(me.id, (a) => {
+    a.pic = pic;
+    a.starterPics = undefined; // nobody else knows them now, not even the teacher
+  });
+}
+
+/** Whether the signed-in student still uses the teacher's starter pictures. */
+export function usesStarterPictures(): boolean {
+  const a = currentAccount();
+  return !!a?.starterPics;
 }
 
 function mutate(id: string, fn: (a: LocalAccount, all: LocalAccount[]) => void) {

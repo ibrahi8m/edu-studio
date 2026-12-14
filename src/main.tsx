@@ -11,6 +11,7 @@ import './styles/library.css';
 import './styles/v11.css';
 import './styles/v12.css';
 import './styles/v15.css';
+import './styles/secure.css';
 import { App } from './app/App';
 import { paintMirroredTheme } from './app/SettingsContext';
 import { initServiceWorker } from './app/runtime';

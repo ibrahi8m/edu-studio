@@ -1,15 +1,14 @@
 import { useEffect, useState } from 'react';
-import { Link, useLocation } from 'react-router-dom';
-import { FlaskConical, HardDrive, Monitor, Moon, Palette, ShieldCheck, Sun, Type, UserRound, Volume2 } from 'lucide-react';
+import { useLocation } from 'react-router-dom';
+import { HardDrive, Monitor, Moon, Palette, ShieldCheck, Sun, Type, Volume2 } from 'lucide-react';
 import { SoundControls } from '../audio/AudioControl';
 import { ConfirmDialog } from '../components/Dialog';
-import { DemoPanel } from '../demo/DemoUI';
 import { useMediaQuery } from '../lesson/editor/AlignmentTab';
 import { useSettings } from '../app/SettingsContext';
 import { OFFLINE_LABEL, useRuntime } from '../app/runtime';
 import { Card, PageHeader, Pill, Segmented } from '../components/ui';
 import { DB_NAME, SCHEMA_VERSION } from '../db/db';
-import { displayName, type BackgroundKind, type FontScale, type MotionLevel, type ThemeMode } from '../db/settings';
+import { type BackgroundKind, type FontScale, type MotionLevel, type ThemeMode } from '../db/settings';
 import { formatBytes, getStorageInfo, requestPersistence, type StorageInfo } from '../db/storage';
 
 export function SettingsPage() {
@@ -149,24 +148,6 @@ export function SettingsPage() {
           <p className="muted">الواجهة عربية بالكامل من اليمين إلى اليسار. الإنجليزية مخطط لها لاحقًا، ولم تُضف بعد.</p>
         </Card>
 
-        <Card title="ملفك الشخصي" icon={UserRound} className="span-2" testId="settings-profile">
-          <p>
-            {displayName(settings) ? (
-              <>
-                الاسم في الترحيب: <strong>{displayName(settings)}</strong>.{' '}
-              </>
-            ) : (
-              'لم تكتب اسمك بعد. '
-            )}
-            الاسم والصفة والسيرة الذاتية في <Link to="/me" data-testid="settings-to-me">صاحب المشروع</Link>. معلومات المشروع الأكاديمية ثابتة في صفحة <Link to="/about">عن المشروع</Link>.
-          </p>
-        </Card>
-
-        <Card title="المحتوى التجريبي" icon={FlaskConical} className="span-2" testId="settings-demo">
-          <span id="demo" className="anchor" />
-          <DemoPanel />
-        </Card>
-
         <Card title="التشغيل دون إنترنت" icon={ShieldCheck}>
           <Pill tone={off.tone} testId="offline-state">{off.text}</Pill>
           <dl className="kv">
@@ -175,7 +156,7 @@ export function SettingsPage() {
             <dt>إصدار التطبيق</dt>
             <dd dir="ltr">{__APP_VERSION__}</dd>
             <dt>المزامنة بين الأجهزة</dt>
-            <dd>غير موجودة؛ النقل بملف تصدير واستيراد</dd>
+            <dd>غير موجودة؛ نتائج الطلاب تنتقل برمز QR أو بملف من «استلام النتائج»</dd>
           </dl>
         </Card>
 
