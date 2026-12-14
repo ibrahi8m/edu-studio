@@ -208,7 +208,7 @@ export const STATIONS: Station[] = [
       'مثال الكتاب: «My brother was born at Nablus Hospital at 6:30pm» تصبح Mbwb@NH@6:30pm.',
       'النصائح الخمس: (1) لا تختر ما يسهل تخمينه مثل رقم الجوال أو اسمك أو مدينتك. (2) كلمة مرور واحدة لموقع واحد. (3) لا تكشفها لأحد، وإن شاركتها فغيّرها بعد ذلك. (4) لا تكتبها على ورقة ظاهرة. (5) غيّرها بانتظام.',
     ],
-    support: 'مثال آخر: «أحب مدرستي منذ سنة 2019» بالإنجليزية I love my school since 2019 تصبح Ilms#2019.',
+    support: 'مثال آخر: «أحب مدرستي منذ سنة 2019»، بالإنجليزية I love my school since 2019، تصبح Ilmss2019، ثم نضيف رمزًا: Ilmss#2019.',
     enrich: 'تحدٍّ: لماذا تمنع القاعدة «كلمة مرور واحدة لموقع واحد» المتسلل من الدخول إلى حساباتك الأخرى؟',
     check: [
       {
@@ -493,16 +493,17 @@ export function strengthOf(pw: string): { score: number; label: string; level: 0
   return { score: n, label: 'قوية', level: 3 };
 }
 
-/** Station 5: the book's sentence method. Latin words → first letters; digits and times kept. */
+/** Station 5: the book's sentence method. «at» becomes @ and «and» becomes &, other words give their first letter, numbers stay. */
 export function sentenceToPassword(sentence: string): string {
-  const words = sentence.trim().split(/\s+/).filter(Boolean);
   let out = '';
-  for (const w of words) {
-    if (/^[\d:.]+(am|pm)?$/i.test(w)) out += w;
+  for (const w of sentence.trim().split(/\s+/).filter(Boolean)) {
+    const lw = w.toLowerCase();
+    if (lw === 'at') out += '@';
+    else if (lw === 'and') out += '&';
+    else if (/^[\d:.]+(am|pm)?$/i.test(w)) out += w;
     else if (/^[A-Za-z]/.test(w)) out += w[0];
   }
-  if (!out) return '';
-  return out.length > 3 ? `${out.slice(0, Math.ceil(out.length / 2))}@${out.slice(Math.ceil(out.length / 2))}` : out;
+  return out;
 }
 
 /* ───────── picture password ───────── */

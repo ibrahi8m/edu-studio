@@ -219,13 +219,19 @@ export function FactoryActivity({ onDone }: Props) {
       <div className="sm-factory" dir="ltr">
         {words.map((w, i) => (
           <span key={i} className="sm-word">
-            <b>{/^\d/.test(w) ? w : w[0]}</b>
-            {/^\d/.test(w) ? '' : w.slice(1)}
+            {w === 'at' ? (
+              <b>@</b>
+            ) : (
+              <>
+                <b>{/^\d/.test(w) ? w : w[0]}</b>
+                {/^\d/.test(w) ? '' : w.slice(1)}
+              </>
+            )}
           </span>
         ))}
       </div>
       <p className="sm-small">
-        الحروف الأولى والأرقام، مع الرمز @ بين الأجزاء، تعطي كلمة الكتاب: <code dir="ltr">Mbwb@NH@6:30pm</code>
+        الحرف الأول من كل كلمة، وكلمة at تصبح الرمز @، والأرقام تبقى: <code dir="ltr">Mbwb@NH@6:30pm</code> (مثال الكتاب)
       </p>
       <label className="field">
         <span className="field-label">اكتب جملة بالإنجليزية تتذكرها (للتجربة فقط، لا تُحفظ):</span>

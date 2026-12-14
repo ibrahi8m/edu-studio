@@ -13,7 +13,9 @@ describe('1.5.0 roles', () => {
     for (const p of ['/users', '/backup', '/settings']) expect(canAccess('teacher', p), p).toBe(false);
     for (const p of ['/', '/projects', '/quizzes/x', '/results', '/ai-studio', '/me', '/learn', '/account']) expect(canAccess('teacher', p), p).toBe(true);
     for (const p of ['/', '/projects', '/results', '/me', '/users', '/ai-studio', '/backup']) expect(canAccess('student', p), p).toBe(false);
-    for (const p of ['/learn', '/learn/lesson/1', '/take/q', '/account', '/about']) expect(canAccess('student', p), p).toBe(true);
+    for (const p of ['/learn', '/learn/station/secrets', '/learn/post', '/account', '/about']) expect(canAccess('student', p), p).toBe(true);
+    for (const p of ['/class', '/receive', '/guide', '/take/q']) expect(canAccess('student', p), p).toBe(false);
+    for (const p of ['/class', '/receive', '/guide', '/class/x']) expect(canAccess('teacher', p), p).toBe(true);
     expect(homeFor('student')).toBe('/learn');
     expect(homeFor('teacher')).toBe('/');
   });
