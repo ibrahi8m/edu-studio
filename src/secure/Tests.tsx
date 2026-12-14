@@ -6,7 +6,8 @@ import { allStationsDone, updateMine, useMyRecord } from './progress';
 import { Guard } from './art';
 import { QuestionCard } from './ui';
 import { ThingIcon } from './icons';
-import { confetti, play } from './fx';
+import { confetti, play, praise, say } from './fx';
+import { PageNav } from './Mission';
 
 function useRunner(questions: Question[], onFinish: (answers: (number | null)[]) => void) {
   const [i, setI] = useState(0);
@@ -71,10 +72,10 @@ function GateOpen({ animate = false }: { animate?: boolean }) {
         </div>
         <Guard size={110} mood="cheer" className="sm-jump" />
         <h2>انفتحت البوابة!</h2>
-        <p className="sm-idea">7 محطات و7 أوسمة بانتظارك. اجمع النجوم!</p>
+        <p className="sm-idea">{STATIONS.length} محطات و{STATIONS.length} أوسمة بانتظارك. اجمع النجوم!</p>
         <div className="sm-reward-actions">
-          <Link to={`/learn/station/${STATIONS[0].id}`} className="sm-cta" data-testid="go-station-1">
-            <Play size={20} fill="currentColor" aria-hidden="true" /> المحطة الأولى
+          <Link to="/learn/goals" className="sm-cta" data-testid="go-goals">
+            <Play size={20} fill="currentColor" aria-hidden="true" /> أهداف المهمة
           </Link>
           <Link to="/learn" className="sm-btn-soft">
             الخريطة
@@ -130,12 +131,14 @@ function PostResult({ answers, onRetake }: { answers: (number | null)[]; onRetak
     if (passed) {
       play('win');
       confetti(220);
-    }
+      praise(true, 'برافو!');
+    } else say('قريب! حاول مرة ثانية');
   }, [passed]);
   return (
     <div className="sm-station" style={{ '--c': passed ? '#ffb347' : '#7c8db5' } as React.CSSProperties} data-testid="post-result">
       <section className="sm-reward">
         <Guard size={120} mood={passed ? 'cheer' : 'happy'} className="sm-jump" />
+        {passed && <p className="sm-bravo" aria-hidden="true">برافو!</p>}
         <h2 data-testid="post-score">
           {score} من {POST_TEST.length}
         </h2>
@@ -166,6 +169,7 @@ function PostResult({ answers, onRetake }: { answers: (number | null)[]; onRetak
           </button>
         </div>
       </section>
+      <PageNav />
     </div>
   );
 }

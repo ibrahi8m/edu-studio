@@ -1,7 +1,8 @@
+import { TeacherArt } from '../secure/art';
 import { Link } from 'react-router-dom';
 import { ArrowLeft, BookOpen, Compass, GraduationCap, Lock, Target, WifiOff } from 'lucide-react';
 import { PROJECT_INFO } from '../app/project';
-import { Portrait, Wordmark } from '../components/Brand';
+import {Wordmark} from '../components/Brand';
 import { Card } from '../components/ui';
 import { OBJECTIVES } from '../secure/content';
 
@@ -19,7 +20,7 @@ export function About() {
     <div className="page" data-testid="page-about">
       <section className="about-hero">
         <div className="about-portrait">
-          <Portrait variant="hero" alt={`صورة ${PROJECT_INFO.owner}`} />
+          <TeacherArt size={200} />
         </div>
         <div className="about-text">
           <span className="about-kicker">{PROJECT_INFO.ownerLabel}</span>

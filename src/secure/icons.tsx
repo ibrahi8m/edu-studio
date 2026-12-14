@@ -229,6 +229,24 @@ export function Thing({ id }: { id: string }) {
           <path d="M20 26h24M20 34h16" stroke={C.white} strokeWidth="4" strokeLinecap="round" />
         </g>
       );
+    case 'target':
+      return (
+        <g>
+          <circle cx="32" cy="32" r="24" fill={C.coral} />
+          <circle cx="32" cy="32" r="16" fill={C.white} />
+          <circle cx="32" cy="32" r="8" fill={C.coral} />
+          <path d="M32 32 L54 10 M48 10 h6 v6" stroke={C.navy} strokeWidth="4" strokeLinecap="round" fill="none" />
+        </g>
+      );
+    case 'map':
+      return (
+        <g>
+          <path d="M6 14 L22 8 L42 14 L58 8 V50 L42 56 L22 50 L6 56 Z" fill={C.cream} stroke={C.brown} strokeWidth="2" />
+          <path d="M22 8 V50 M42 14 V56" stroke={C.brown} strokeWidth="2" opacity=".5" />
+          <path d="M12 42 C20 30 28 40 34 28 S48 22 52 18" stroke={C.coral} strokeWidth="3" strokeDasharray="4 3" fill="none" />
+          <circle cx="52" cy="18" r="4" fill={C.mint} />
+        </g>
+      );
     default:
       return <circle cx="32" cy="32" r="22" fill={C.grey} />;
   }

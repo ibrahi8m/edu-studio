@@ -145,6 +145,18 @@ test('teacher: empty class, add students, printable picture cards; duplicate nam
   await noHorizontalScroll(page, 'class');
 });
 
+test('cover: signed-out visitors land on the cover and start the mission from it', async ({ page }) => {
+  await addStudents(page, ['نور سامي']);
+  await logoutAny(page);
+  await page.goto('./#/');
+  await expect(page.getByTestId('page-cover')).toBeVisible();
+  await expect(page.getByTestId('page-cover')).toContainText('إبراهيم سمير الخطيب');
+  await noHorizontalScroll(page, 'cover');
+  await page.getByTestId('cover-start').click();
+  await expect(page.getByTestId('page-student-login')).toBeVisible();
+  await expect(page.getByTestId('roster-name').filter({ hasText: 'نور سامي' })).toBeVisible();
+});
+
 test('login page: the student door, wrong pictures refused, right pictures open the journey', async ({ page }) => {
   const pics = await addStudents(page, ['ليان يوسف']);
   await logoutAny(page);
@@ -174,7 +186,14 @@ test('journey: two-question gate, a real station game with a hint, stars on the 
   await expect(page.getByTestId('page-pre')).toBeVisible();
   for (const a of PRE) await page.getByTestId(`option-${a}`).click();
   await expect(page.getByTestId('pre-result')).toContainText('انفتحت البوابة');
-  await page.getByTestId('go-station-1').click();
+  // the mission path: goals, then the hook, then the first station
+  await page.getByTestId('go-goals').click();
+  await expect(page.getByTestId('page-goals')).toBeVisible();
+  await page.getByTestId('page-next').click();
+  await expect(page.getByTestId('page-hook')).toBeVisible();
+  await page.getByTestId('hook-start').click();
+  await expect(page.getByTestId('hook-done')).toBeVisible({ timeout: 10_000 });
+  await page.getByTestId('page-next').click();
   await expect(page.getByTestId('station-intro')).toBeVisible();
   await page.getByTestId('intro-next').click();
   await page.getByTestId('start-game').click();
@@ -217,7 +236,7 @@ test('one shared device: two students keep separate progress; a student cannot o
   for (const p of pics['بيسان محمود']) await page.getByTestId(`pic-${p}`).click();
   await page.getByTestId('pad-submit').click();
   await expect(page.getByTestId('page-journey')).toBeVisible();
-  await expect(page.getByTestId('journey-next')).toContainText('ابدأ المغامرة'); // her own, empty journey
+  await expect(page.getByTestId('journey-next')).toContainText('ابدأ المهمة'); // her own, empty journey
   for (const r of ['/', '/class', '/receive', '/guide', '/users', '/ai-studio']) {
     await page.goto(`./#${r}`);
     await expect(page.getByTestId('page-forbidden'), r).toBeVisible();

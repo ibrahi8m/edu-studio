@@ -3,7 +3,7 @@ import { Check, Lightbulb, RotateCcw, Type, Volume2, VolumeX, X } from 'lucide-r
 import { useSettings } from '../app/SettingsContext';
 import { PICTURE_COUNT, PICTURES, type PictureId, type Question } from './content';
 import { PictureIcon } from './art';
-import { play } from './fx';
+import { play, praise } from './fx';
 
 /* ───────── read aloud (the device's Arabic voice, if it has one) ───────── */
 
@@ -95,6 +95,7 @@ export function QuestionCard({
     }
     if (right) return;
     play(i === q.answer ? 'right' : 'wrong');
+    praise(i === q.answer);
     setPicked(i);
     setTries((t) => t + 1);
     if (i !== q.answer) setShowHint(true);

@@ -126,3 +126,65 @@ export function confetti(amount = 140) {
   };
   requestAnimationFrame(step);
 }
+
+/* ───────── voice: praise and narration with the device's Arabic voice ───────── */
+
+const VKEY = 'secureme.voice';
+let voiceOn = (() => {
+  try {
+    return localStorage.getItem(VKEY) !== 'off';
+  } catch {
+    return true;
+  }
+})();
+const vsubs = new Set<() => void>();
+export function setVoice(v: boolean) {
+  voiceOn = v;
+  try {
+    localStorage.setItem(VKEY, v ? 'on' : 'off');
+  } catch {
+    /* ignore */
+  }
+  if (!v && typeof speechSynthesis !== 'undefined') speechSynthesis.cancel();
+  vsubs.forEach((l) => l());
+}
+export const useVoiceOn = () => useSyncExternalStore((l) => (vsubs.add(l), () => vsubs.delete(l)), () => voiceOn, () => voiceOn);
+
+function arabicVoice(): SpeechSynthesisVoice | null {
+  if (typeof speechSynthesis === 'undefined') return null;
+  return speechSynthesis.getVoices().find((v) => v.lang?.toLowerCase().startsWith('ar')) ?? null;
+}
+export const hasArabicVoice = () => !!arabicVoice();
+
+/** Reads a line aloud when the voice is on and the device has an Arabic voice. */
+export function say(text: string) {
+  if (!voiceOn || !on) return;
+  const v = arabicVoice();
+  if (!v) return;
+  try {
+    const u = new SpeechSynthesisUtterance(text);
+    u.voice = v;
+    u.lang = v.lang;
+    u.rate = 0.95;
+    speechSynthesis.cancel();
+    speechSynthesis.speak(u);
+  } catch {
+    /* ignore */
+  }
+}
+
+const PRAISE = ['أحسنت!', 'رائع!', 'ممتاز!', 'إبداع!', 'مذهل!', 'عمل جميل!', 'واصل تقدّمك!', 'إجابة صحيحة!'];
+const RETRY = ['حاول مرة ثانية', 'قرّبت! فكّر مرة أخرى', 'لا بأس، جرّب من جديد'];
+
+/** A word of encouragement that pops up (and is spoken), after an answer. */
+export function praise(ok: boolean, text?: string) {
+  if (typeof document === 'undefined') return;
+  const words = text ?? (ok ? PRAISE : RETRY)[Math.floor(Math.random() * (ok ? PRAISE : RETRY).length)];
+  const el = document.createElement('div');
+  el.className = `sm-praise ${ok ? 'is-ok' : 'is-retry'}`;
+  el.setAttribute('role', 'status');
+  el.textContent = words;
+  document.body.appendChild(el);
+  setTimeout(() => el.remove(), 1900);
+  say(words);
+}

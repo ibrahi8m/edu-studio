@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react';
-import { BrandGlyph, Portrait, Wordmark } from './Brand';
+import { BrandGlyph, Wordmark } from './Brand';
+import { TeacherArt } from '../secure/art';
 
 const DURATION = 1800;
 
@@ -23,7 +24,9 @@ export function Splash({ onDone, ownerName }: { onDone: () => void; ownerName: s
     <div className="splash" role="dialog" aria-modal="true" aria-label="شاشة البداية" data-testid="splash">
       <div className="splash-grid" aria-hidden="true" />
       <div className="splash-inner">
-        <Portrait variant="hero" alt={`صورة ${ownerName}، صاحب المشروع`} />
+        <div className="splash-teacher" aria-label={`${ownerName}، صاحب المشروع`}>
+          <TeacherArt size={220} />
+        </div>
         <div className="splash-brand">
           <BrandGlyph height={84} className="splash-glyph" />
           <Wordmark size="xl" />

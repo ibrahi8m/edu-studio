@@ -8,7 +8,8 @@ import { encodeRecord, totalStars, updateMine, useMyRecord } from './progress';
 import { Guard, Seal } from './art';
 import { KeysGame } from './games';
 import { STATION_ICON, ThingIcon } from './icons';
-import { confetti, play } from './fx';
+import { confetti, play, say } from './fx';
+import { PageNav } from './Mission';
 import { PRODUCT } from './brand';
 
 /* ───────── ساحة الألعاب ───────── */
@@ -149,6 +150,17 @@ export function CertificatePage() {
   }, [code]);
   if (!r?.post) return <Navigate to="/learn" replace />;
   const passed = r.post.score >= POST_PASS;
+  return <Certificate r={r} passed={passed} qr={qr} code={code} copied={copied} setCopied={setCopied} name={r.name || user?.displayName || ''} />;
+}
+
+function Certificate({ r, passed, qr, code, copied, setCopied, name }: { r: NonNullable<ReturnType<typeof useMyRecord>>; passed: boolean; qr: string; code: string; copied: boolean; setCopied: (v: boolean) => void; name: string }) {
+  useEffect(() => {
+    if (!passed) return;
+    confetti(200);
+    play('win');
+    say('مبروك! لقد حصلت على شهادتك.');
+  }, [passed]);
+  if (!r.post) return null;
   const date = new Date(r.post.at).toLocaleDateString('ar-PS-u-nu-latn', { year: 'numeric', month: 'long', day: 'numeric' });
   return (
     <div className="sm-station sm-cert-page" style={{ '--c': '#ffb347' } as React.CSSProperties} data-testid="page-certificate">
@@ -162,7 +174,7 @@ export function CertificatePage() {
         </div>
         <p className="sm-cert-line">تشهد رحلة {PRODUCT} بأن</p>
         <p className="sm-cert-name" data-testid="cert-name">
-          {r.name || user?.displayName}
+          {name}
         </p>
         <p className="sm-cert-line">{passed ? 'أتقن' : 'شارك في'} درس «أمن وحماية المعلومات» في التكنولوجيا للصف السادس، بنتيجة</p>
         <p className="sm-cert-score">
@@ -212,6 +224,9 @@ export function CertificatePage() {
           <Copy size={15} aria-hidden="true" /> {copied ? 'نُسخ النص' : 'نسخ الرمز كنص'}
         </button>
       </section>
+      <div className="sm-no-print">
+        <PageNav />
+      </div>
       <Link to="/learn/creator" className="sm-btn-soft sm-no-print" data-testid="to-creator">
         <Sparkles size={16} aria-hidden="true" /> إلى ركن المبدع
       </Link>

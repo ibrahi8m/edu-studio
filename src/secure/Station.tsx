@@ -6,7 +6,8 @@ import { updateMine, useMyRecord } from './progress';
 import { Guard, StationArt } from './art';
 import { QuestionCard, Speak, Stars } from './ui';
 import { STATION_COLOR, STATION_ICON, ThingIcon } from './icons';
-import { confetti, play } from './fx';
+import { confetti, play, praise, say } from './fx';
+import { PageNav } from './Mission';
 import { CaveGame, ChatGame, FactoryGame, GateGame, KeysGame, PicturesGame, SecretsGame, type GameProps } from './games';
 
 type Phase = 'intro' | 'game' | 'check' | 'reward';
@@ -40,8 +41,12 @@ function StationPage() {
     if (phase === 'reward') {
       play('win');
       confetti(160);
+      say(`أحسنت! حصلت على وسام ${st?.badge ?? ''}`);
     }
-  }, [phase]);
+  }, [phase]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    if (phase === 'intro' && st && line > 0) say(st.lines[line]);
+  }, [line, phase]); // eslint-disable-line react-hooks/exhaustive-deps
   if (!st) return <Navigate to="/learn" replace />;
   if (!r?.pre) return <Navigate to="/learn/pre" replace />;
   const idx = STATIONS.findIndex((s) => s.id === st.id);
@@ -119,6 +124,7 @@ function StationPage() {
           <Game
             onFinish={(score) => {
               setGameScore(score);
+              praise(score >= 0.7, score >= 0.7 ? undefined : 'جيد! الآن سؤال التحدي');
               play('whoosh');
               setPhase('check');
             }}
@@ -153,8 +159,8 @@ function StationPage() {
                 <Play size={20} fill="currentColor" aria-hidden="true" /> المحطة التالية
               </button>
             ) : (
-              <button type="button" className="sm-cta" onClick={() => navigate('/learn/post')} data-testid="to-post">
-                <Play size={20} fill="currentColor" aria-hidden="true" /> إلى القلعة!
+              <button type="button" className="sm-cta" onClick={() => navigate('/learn/map')} data-testid="to-post">
+                <Play size={20} fill="currentColor" aria-hidden="true" /> خريطة الدرس
               </button>
             )}
             <button type="button" className="sm-btn-soft" onClick={() => { setPhase('intro'); setLine(0); }} data-testid="replay">
@@ -166,6 +172,7 @@ function StationPage() {
           </div>
         </section>
       )}
+      <PageNav ready={!!r.stations[st.id]?.done} />
     </div>
   );
 }

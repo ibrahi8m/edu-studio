@@ -511,7 +511,7 @@ export function RequireAuth({ children }: { children: ReactNode }) {
   }, [loc.pathname]);
   if (mode === 'local' && !local.hasAccounts()) return <Navigate to="/setup" replace />;
   if (checking && !user) return <div className="auth-wrap" aria-busy="true" />;
-  if (!user) return <Navigate to={`/login?next=${encodeURIComponent(loc.pathname + loc.search)}`} replace />;
+  if (!user) return <Navigate to={loc.pathname === '/' || loc.pathname === '/learn' ? '/welcome' : `/login?next=${encodeURIComponent(loc.pathname + loc.search)}`} replace />;
   if (!canAccess(user.role, loc.pathname)) return <Forbidden home={homeFor(user.role)} />;
   return <>{children}</>;
 }

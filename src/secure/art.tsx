@@ -496,3 +496,67 @@ export function Seal({ size = 110 }: { size?: number }) {
     </svg>
   );
 }
+
+/* ───────── the teacher, drawn (no photo) ───────── */
+
+export function TeacherArt({ size = 260, className = '' }: { size?: number; className?: string }) {
+  return (
+    <svg className={`sm-teacher-art ${className}`} width={size} height={size * 1.15} viewBox="0 0 260 300" role="img" aria-label="المعلم إبراهيم، شخصية مرسومة">
+      <defs>
+        <pattern id="kf" width="10" height="10" patternUnits="userSpaceOnUse">
+          <rect width="10" height="10" fill="#f4f1ea" />
+          <path d="M0 5h10M5 0v10" stroke="#1b1b1b" strokeWidth="1.3" />
+          <circle cx="5" cy="5" r="1.6" fill="#1b1b1b" />
+        </pattern>
+        <linearGradient id="shirt" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stopColor="#1b3b66" />
+          <stop offset="1" stopColor="#0f2742" />
+        </linearGradient>
+      </defs>
+      {/* body */}
+      <path d="M40 300 C44 236 78 212 130 212 C182 212 216 236 220 300 Z" fill="url(#shirt)" />
+      {/* keffiyeh scarf */}
+      <path d="M86 214 C100 236 160 236 174 214 L182 226 C166 256 94 256 78 226 Z" fill="url(#kf)" stroke="#1b1b1b" strokeWidth="1.5" />
+      <path d="M150 238 L166 300 L146 300 L138 244 Z" fill="url(#kf)" stroke="#1b1b1b" strokeWidth="1.5" />
+      <path d="M146 292 h20 M147 286 h18" stroke="#c0392b" strokeWidth="2.5" />
+      {/* neck */}
+      <path d="M114 186 h32 v30 c-10 8 -22 8 -32 0 z" fill="#e7b48f" />
+      {/* head */}
+      <ellipse cx="130" cy="134" rx="50" ry="58" fill="#f1c39e" />
+      <ellipse cx="80" cy="140" rx="9" ry="14" fill="#e7b48f" />
+      <ellipse cx="180" cy="140" rx="9" ry="14" fill="#e7b48f" />
+      {/* hair */}
+      <path d="M78 128 C70 84 102 62 134 64 C168 66 190 88 182 130 C176 112 168 100 150 96 C128 104 102 102 86 96 C80 106 79 116 78 128 Z" fill="#2b1d16" />
+      {/* beard */}
+      <path d="M84 146 C86 182 108 198 130 198 C152 198 174 182 176 146 C170 160 162 170 150 172 C142 166 118 166 110 172 C98 170 90 160 84 146 Z" fill="#2b1d16" />
+      <path d="M116 176 q14 8 28 0" stroke="#7a3b2e" strokeWidth="4" strokeLinecap="round" fill="none" />
+      {/* eyes */}
+      <path d="M100 126 q10 -7 20 0" stroke="#2b1d16" strokeWidth="4" strokeLinecap="round" fill="none" />
+      <path d="M140 126 q10 -7 20 0" stroke="#2b1d16" strokeWidth="4" strokeLinecap="round" fill="none" />
+      <circle cx="110" cy="138" r="5" fill="#1b1b1b" />
+      <circle cx="150" cy="138" r="5" fill="#1b1b1b" />
+      <circle cx="112" cy="136" r="1.6" fill="#fff" />
+      <circle cx="152" cy="136" r="1.6" fill="#fff" />
+      <path d="M128 142 q-4 12 4 14" stroke="#c98d6a" strokeWidth="3" strokeLinecap="round" fill="none" />
+      {/* glasses */}
+      <g fill="none" stroke="#0f2742" strokeWidth="3">
+        <rect x="96" y="127" width="28" height="22" rx="8" />
+        <rect x="136" y="127" width="28" height="22" rx="8" />
+        <path d="M124 136 h12" />
+      </g>
+      {/* tablet with shield */}
+      <g transform="translate(176 226) rotate(-8)">
+        <rect x="0" y="0" width="58" height="74" rx="9" fill="#0b1f3a" />
+        <rect x="5" y="6" width="48" height="60" rx="5" fill="#16b8c9" />
+        <path d="M29 16 L43 21 V33 C43 42 37 48 29 51 C21 48 15 42 15 33 V21 Z" fill="#fff" />
+        <path d="M23 33 l5 5 9 -10" stroke="#16b8c9" strokeWidth="3.5" fill="none" strokeLinecap="round" strokeLinejoin="round" />
+      </g>
+      <path d="M190 262 c-8 -4 -14 2 -12 10 l6 10 c6 4 14 0 14 -6 z" fill="#f1c39e" />
+    </svg>
+  );
+}
+
+/** A band of cross-stitch (tatreez) in the flag's colours. */
+export function Tatreez({ className = '' }: { className?: string }) {
+  return <span className={`sm-tatreez ${className}`} aria-hidden="true" />;
+}

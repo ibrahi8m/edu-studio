@@ -20,6 +20,8 @@ import {
 } from "../auth/AuthPages";
 import { AccountPage, UsersPage } from "../auth/UsersPages";
 import { StudentLoginPage } from "../secure/StudentLogin";
+import { CoverPage } from "../secure/Cover";
+import { BagPage, GoalsPage, HookPage, MapPage } from "../secure/Mission";
 import { JourneyHome, SecureLayout } from "../secure/Journey";
 import { StationRoute } from "../secure/Station";
 import { PostTestPage, PreTestPage } from "../secure/Tests";
@@ -42,6 +44,7 @@ function Root() {
           {/* 1.5.0: sign-in screens are the only pages open without an account */}
           {/* sign-in screens are the only pages open without an account */}
           <Route path="login" element={<LoginPage />} />
+          <Route path="welcome" element={<CoverPage />} />
           <Route path="student-login" element={<StudentLoginPage />} />
           <Route path="setup" element={<SetupPage />} />
           <Route path="recover" element={<RecoverPage />} />
@@ -59,6 +62,10 @@ function Root() {
             <Route path="learn" element={<SecureLayout />}>
               <Route index element={<JourneyHome />} />
               <Route path="pre" element={<PreTestPage />} />
+              <Route path="goals" element={<GoalsPage />} />
+              <Route path="hook" element={<HookPage />} />
+              <Route path="map" element={<MapPage />} />
+              <Route path="bag" element={<BagPage />} />
               <Route path="station/:id" element={<StationRoute />} />
               <Route path="games" element={<GamesPage />} />
               <Route path="post" element={<PostTestPage />} />

@@ -29,6 +29,8 @@ export interface StudentRecord {
   games: { weak?: number; factors?: number };
   post?: { answers: (number | null)[]; score: number; at: number; attempts: number };
   tips: { text: string; at: number }[];
+  /** Lesson pages the student has opened (goals, hook, map). */
+  seen?: { goals?: number; hook?: number; map?: number };
   updatedAt: number;
 }
 
