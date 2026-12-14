@@ -223,6 +223,12 @@ export function SetupPage() {
 
   return (
     <AuthFrame title="أول تشغيل: حساب صاحب المشروع" testId="page-setup">
+      <Link to="/start" className="btn btn-primary btn-lg sm-student-door" data-testid="setup-student">
+        <Images size={20} aria-hidden="true" /> أنا طالب: اصنع بطاقتك وادخل
+      </Link>
+      <p className="sm-or">
+        <span>أو أنا المعلم: أنشئ حسابي</span>
+      </p>
       <ModeSwitch />
       {mode === 'cloud' ? (
         <CloudSetupHelp />
