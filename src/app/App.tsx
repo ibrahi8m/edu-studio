@@ -1,5 +1,5 @@
-import { useCallback, useEffect, useState } from "react";
-import { HashRouter, Navigate, Outlet, Route, Routes, useLocation, useNavigate } from "react-router-dom";
+import { useCallback, useEffect, useState, type ReactNode } from "react";
+import { HashRouter, Navigate, Outlet, Route, Routes, useLocation } from "react-router-dom";
 import { AppShell } from "../components/AppShell";
 import { Splash } from "../components/Splash";
 import { About } from "../pages/About";
@@ -51,8 +51,8 @@ function Root() {
     <>
       <AudioSync />
       <HashRouter>
-        <CoverFirst />
         <AmbientBackground />
+        <CoverFirst>
         <Routes>
           {/* 1.5.0: sign-in screens are the only pages open without an account */}
           {/* sign-in screens are the only pages open without an account */}
@@ -104,6 +104,7 @@ function Root() {
             </Route>
           </Route>
         </Routes>
+        </CoverFirst>
       </HashRouter>
       {showSplash && <Splash onDone={done} ownerName={PROJECT_INFO.owner} />}
     </>
@@ -111,20 +112,25 @@ function Root() {
 }
 
 /** SECURE ME: every new visit opens on the cover (unless the setting is off). */
-function CoverFirst() {
-  const navigate = useNavigate();
+/** SECURE ME: every new visit opens on the cover (unless the setting is off). Decided before any page renders. */
+function CoverFirst({ children }: { children: ReactNode }) {
   const { pathname } = useLocation();
-  useEffect(() => {
-    if (!getPrefs().intro) return;
+  const [pending, setPending] = useState(() => {
+    if (!getPrefs().intro) return false;
     try {
-      if (sessionStorage.getItem('secureme.cover')) return;
+      if (sessionStorage.getItem('secureme.cover')) return false;
       sessionStorage.setItem('secureme.cover', '1');
+      return true;
     } catch {
-      return;
+      return false;
     }
-    if (pathname !== '/welcome' && pathname !== '/start') navigate('/welcome', { replace: true });
-  }, []); // eslint-disable-line react-hooks/exhaustive-deps
-  return null;
+  });
+  const here = pathname === '/welcome' || pathname === '/start';
+  useEffect(() => {
+    if (pending && here) setPending(false);
+  }, [pending, here]);
+  if (pending && !here) return <Navigate to="/welcome" replace />;
+  return <>{children}</>;
 }
 
 export function App() {
