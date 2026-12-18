@@ -1,8 +1,8 @@
 {
   "name": "ibrahi8m-edu-studio",
   "private": true,
-  "version": "1.6.0",
-  "description": "IBRAHI8M EDU STUDIO — Offline Arabic digital learning content studio",
+  "version": "2.0.0",
+  "description": "IBRAHI8M SECURE ME — حارس المعلومات: offline interactive lesson on information security (Technology, grade 6)",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -49,8 +49,8 @@
   },
   "main": "electron/main.cjs",
   "build": {
-    "appId": "app.ibrahi8m.edustudio",
-    "productName": "IBRAHI8M EDU STUDIO",
+    "appId": "app.ibrahi8m.secureme",
+    "productName": "IBRAHI8M SECURE ME",
     "directories": {
       "output": "release"
     },
@@ -81,18 +81,18 @@
       "allowToChangeInstallationDirectory": true,
       "createDesktopShortcut": true,
       "createStartMenuShortcut": true,
-      "shortcutName": "IBRAHI8M EDU STUDIO",
+      "shortcutName": "IBRAHI8M SECURE ME",
       "deleteAppDataOnUninstall": false,
       "installerLanguages": [
         "ar_SA",
         "en_US"
       ],
       "language": "1025",
-      "artifactName": "IBRAHI8M-EDU-STUDIO-Setup-${version}.${ext}"
+      "artifactName": "IBRAHI8M-SECURE-ME-Setup-${version}.${ext}"
     },
     "publish": null,
     "portable": {
-      "artifactName": "IBRAHI8M-EDU-STUDIO-Portable-${version}.${ext}"
+      "artifactName": "IBRAHI8M-SECURE-ME-Portable-${version}.${ext}"
     }
   },
   "author": "Ibrahim",

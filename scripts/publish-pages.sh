@@ -20,6 +20,6 @@ rm -rf "$WORK.prev"
 cd "$WORK"
 git init -q -b gh-pages
 git add -A
-git commit -q -m "IBRAHI8M EDU STUDIO $VERSION — web version (PWA)"
+git commit -q -m "IBRAHI8M SECURE ME $VERSION — web version (PWA)"
 git push --force "$REMOTE" gh-pages:gh-pages
 echo "Published $VERSION to gh-pages."

@@ -1,4 +1,4 @@
-// IBRAHI8M EDU STUDIO — desktop shell.
+// IBRAHI8M SECURE ME — desktop shell.
 // Serves the built app from disk through a private app:// scheme, so it works
 // offline from the very first launch. All network requests are blocked, except (1.5.1) the owner's
 // Supabase project for «حساب سحابي» — exactly that one origin over https, nothing else.
@@ -15,7 +15,7 @@ protocol.registerSchemesAsPrivileged([
 ]);
 
 // Keep data next to the app profile, isolated from any web browser.
-app.setName('IBRAHI8M EDU STUDIO');
+app.setName('IBRAHI8M SECURE ME');
 if (process.env.IBRAHI8M_USER_DATA) app.setPath('userData', process.env.IBRAHI8M_USER_DATA);
 
 function serveFromDist(request) {
@@ -42,7 +42,7 @@ function createWindow() {
     minWidth: 360,
     minHeight: 560,
     backgroundColor: '#0E1014',
-    title: 'IBRAHI8M EDU STUDIO',
+    title: 'IBRAHI8M SECURE ME — حارس المعلومات',
     icon: path.join(DIST, 'icon-512.png'),
     autoHideMenuBar: true,
     show: false,

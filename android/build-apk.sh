@@ -23,7 +23,8 @@ cp -r "$ROOT/dist/." "$OUT/assets/www/"
 aapt2 compile --dir "$HERE/res" -o "$OUT/res.zip"
 aapt2 link -I "$JAR" --manifest "$HERE/AndroidManifest.xml" -o "$OUT/unsigned.apk" "$OUT/res.zip" \
   --java "$OUT/gen" -A "$OUT/assets" --min-sdk-version 23 --target-sdk-version 34 \
-  --version-code "$CODE" --version-name "$VERSION" --auto-add-overlay
+  --version-code "$CODE" --version-name "$VERSION" --auto-add-overlay \
+  --rename-manifest-package "${APP_ID:-app.ibrahi8m.secureme}"
 javac -nowarn -source 8 -target 8 -bootclasspath "$JAR" -encoding UTF-8 -d "$OUT/classes" \
   $(find "$HERE/src" "$OUT/gen" -name '*.java') 2>&1 | grep -v "^warning\|^1 warning\|^Picked up" || true
 test -f "$OUT/classes/app/ibrahi8m/edustudio/MainActivity.class"
@@ -37,9 +38,9 @@ ALIAS="${ANDROID_KEY_ALIAS:-ibrahi8m-test}"
 if [ ! -f "$KS" ]; then
   mkdir -p "$(dirname "$KS")"
   keytool -genkeypair -keystore "$KS" -storepass "$PASS" -keypass "$PASS" -alias "$ALIAS" -keyalg RSA -keysize 2048 \
-    -validity 10000 -dname "CN=IBRAHI8M EDU STUDIO test key" 2>/dev/null
+    -validity 10000 -dname "CN=IBRAHI8M SECURE ME test key" 2>/dev/null
 fi
-APK="$OUT/IBRAHI8M-EDU-STUDIO-$VERSION.apk"
+APK="$OUT/IBRAHI8M-SECURE-ME-$VERSION.apk"
 apksigner sign --ks "$KS" --ks-pass "pass:$PASS" --key-pass "pass:$PASS" --ks-key-alias "$ALIAS" --out "$APK" "$OUT/aligned.apk"
 apksigner verify --verbose "$APK" | head -5
 echo "APK: $APK ($(du -h "$APK" | cut -f1))"
