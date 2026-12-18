@@ -523,9 +523,9 @@ export function RequireAuth({ children }: { children: ReactNode }) {
   }, [loc.pathname]);
   const studentSide = loc.pathname === '/' || loc.pathname.startsWith('/learn');
   // a fresh device opens on the cover: students never meet the teacher's first-run form
-  if (mode === 'local' && !local.hasAccounts()) return <Navigate to={studentSide ? '/welcome' : '/setup'} replace />;
+  if (mode === 'local' && !local.hasAccounts()) return <Navigate key={loc.key} to={studentSide ? '/welcome' : '/setup'} replace />;
   if (checking && !user) return <div className="auth-wrap" aria-busy="true" />;
-  if (!user) return <Navigate to={loc.pathname === '/' || loc.pathname === '/learn' ? '/welcome' : `/login?next=${encodeURIComponent(loc.pathname + loc.search)}`} replace />;
+  if (!user) return <Navigate key={loc.key} to={loc.pathname === '/' || loc.pathname === '/learn' ? '/welcome' : `/login?next=${encodeURIComponent(loc.pathname + loc.search)}`} replace />;
   if (!canAccess(user.role, loc.pathname)) return <Forbidden home={homeFor(user.role)} />;
   return <>{children}</>;
 }

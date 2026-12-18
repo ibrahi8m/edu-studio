@@ -114,7 +114,8 @@ function Root() {
 /** SECURE ME: every new visit opens on the cover (unless the setting is off). */
 /** SECURE ME: every new visit opens on the cover (unless the setting is off). Decided before any page renders. */
 function CoverFirst({ children }: { children: ReactNode }) {
-  const { pathname } = useLocation();
+  const location = useLocation();
+  const { pathname } = location;
   const [pending, setPending] = useState(() => {
     if (!getPrefs().intro) return false;
     try {
@@ -129,7 +130,7 @@ function CoverFirst({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (pending && here) setPending(false);
   }, [pending, here]);
-  if (pending && !here) return <Navigate to="/welcome" replace />;
+  if (pending && !here) return <Navigate key={location.key} to="/welcome" replace />;
   return <>{children}</>;
 }
 

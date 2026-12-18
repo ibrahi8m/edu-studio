@@ -206,7 +206,8 @@ test('teacher: empty class, add names; duplicate names refused; a student claims
 test('cover: signed-out visitors land on the cover and start the mission from it', async ({ page }) => {
   await page.goto('./#/');
   await logoutAny(page);
-  await page.goto('./#/');
+  // open the link afresh (a full load, as a visitor does), not a same-page hash jump
+  await page.goto('./?visit=1#/');
   await expect(page.getByTestId('page-cover')).toBeVisible();
   await expect(page.getByTestId('page-cover')).toContainText('إبراهيم سمير الخطيب');
   await noHorizontalScroll(page, 'cover');
