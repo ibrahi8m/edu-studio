@@ -1,5 +1,5 @@
 import { Link, Outlet, useNavigate } from 'react-router-dom';
-import { Briefcase, Check, Lock, LogOut, Music, Play, Settings2, Sparkles, Star, Volume2, VolumeX } from 'lucide-react';
+import { Briefcase, Check, LayoutDashboard, Lock, LogOut, Music, Play, Settings2, Sparkles, Star, Volume2, VolumeX } from 'lucide-react';
 import { signOut, useAuth } from '../auth/session';
 import { useSettings } from '../app/SettingsContext';
 import { useAudio } from '../audio/AudioControl';
@@ -72,6 +72,11 @@ export function SecureLayout() {
           <button type="button" className="sm-round" onClick={() => setPanel(true)} aria-label="الإعدادات" data-testid="settings-open">
             <Settings2 size={17} />
           </button>
+          {user && user.role !== 'student' && (
+            <Link to="/" className="sm-hud-teacher" data-testid="hud-teacher" title="أنت تعاين رحلة الطالب">
+              <LayoutDashboard size={17} aria-hidden="true" /> لوحة المعلم
+            </Link>
+          )}
           {user && (
             <span className="sm-pill sm-name" data-testid="student-chip">
               {agent && <AgentAvatar id={agent.avatar} color={agent.color} size={24} />}

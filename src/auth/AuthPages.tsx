@@ -7,6 +7,14 @@ import * as local from './local';
 import * as cloud from './cloud';
 import { refreshFromStorage, revalidate, setMode, signIn, useAuth } from './session';
 import { canAccess, homeFor, ROLE_LABEL } from './types';
+import type { Role } from './types';
+
+/** Where to go after signing in: a teacher always lands on his class, never inside a student's journey. */
+function goTo(role: Role, next: string | null) {
+  if (!next || !canAccess(role, next)) return homeFor(role);
+  if (role !== 'student' && (next === '/learn' || next.startsWith('/learn/'))) return homeFor(role);
+  return next;
+}
 import { db } from '../db/db';
 import { AuthAside } from '../secure/brand';
 import { getLearner, saveLearner } from '../learner/db';
@@ -97,7 +105,7 @@ export function LoginPage() {
   const next = params.get('next') || '';
   const created = params.get('created') === '1';
   if (mode === 'local' && !local.hasAccounts()) return <Navigate to="/setup" replace />;
-  if (user) return <Navigate to={next && canAccess(user.role, next) ? next : homeFor(user.role)} replace />;
+  if (user) return <Navigate to={goTo(user.role, next)} replace />;
 
   const submit = async (e: FormEvent) => {
     e.preventDefault();
@@ -106,7 +114,7 @@ export function LoginPage() {
     setBusy(true);
     try {
       const u = await signIn(login, password);
-      navigate(next && canAccess(u.role, next) ? next : homeFor(u.role), { replace: true });
+      navigate(goTo(u.role, next), { replace: true });
     } catch (err) {
       setError(message(err));
     } finally {
@@ -115,13 +123,11 @@ export function LoginPage() {
   };
   return (
     <AuthFrame title="تسجيل الدخول" testId="page-login">
-      {(
-        <Link to="/start" className="btn btn-primary btn-lg sm-student-door" data-testid="to-student-login">
-          <Images size={20} aria-hidden="true" /> أنا طالب: اصنع بطاقتك وادخل
+      <p className="sm-student-hint">
+        <Images size={16} aria-hidden="true" /> طالب؟{' '}
+        <Link to="/start" data-testid="to-student-login">
+          ادخل ببطاقتك من هنا
         </Link>
-      )}
-      <p className="sm-or">
-        <span>أو دخول المعلم والإدارة</span>
       </p>
       <ModeSwitch />
       {(expired || params.get('expired')) && (
@@ -175,7 +181,7 @@ export function SetupPage() {
   const navigate = useNavigate();
   const { mode } = useAuth();
   const [username, setUsername] = useState('');
-  const [name, setName] = useState('إبراهيم سمير محمود الخطيب');
+  const [name, setName] = useState('');
   const [password, setPassword] = useState('');
   const [again, setAgain] = useState('');
   const [error, setError] = useState('');
@@ -200,7 +206,7 @@ export function SetupPage() {
 
   if (code)
     return (
-      <AuthFrame title="تم إنشاء حساب صاحب المشروع" testId="page-setup-done">
+      <AuthFrame title="تم إنشاء حساب المعلم" testId="page-setup-done">
         <p>
           احفظ <strong>رمز الاستعادة</strong> هذا في مكان آمن. يُستخدم مرة واحدة إن نسيت كلمة المرور، ولن يظهر مرة أخرى:
         </p>
@@ -222,12 +228,12 @@ export function SetupPage() {
     );
 
   return (
-    <AuthFrame title="أول تشغيل: حساب صاحب المشروع" testId="page-setup">
-      <Link to="/start" className="btn btn-primary btn-lg sm-student-door" data-testid="setup-student">
-        <Images size={20} aria-hidden="true" /> أنا طالب: اصنع بطاقتك وادخل
-      </Link>
-      <p className="sm-or">
-        <span>أو أنا المعلم: أنشئ حسابي</span>
+    <AuthFrame title="دخول المعلم: أنشئ حسابك أول مرة" testId="page-setup">
+      <p className="sm-student-hint">
+        <Images size={16} aria-hidden="true" /> طالب؟{' '}
+        <Link to="/start" data-testid="setup-student">
+          ارجع واصنع بطاقتك من هنا
+        </Link>
       </p>
       <ModeSwitch />
       {mode === 'cloud' ? (
@@ -235,7 +241,7 @@ export function SetupPage() {
       ) : (
         <>
           <p className="muted">
-            أنشئ حسابك أنت (الأدمن). كلمة المرور تختارها أنت ولا تُحفظ إلا مشفّرة (PBKDF2). كل البيانات الموجودة على هذا الجهاز تبقى كما هي وتصبح تحت إدارتك.
+            هذا الحساب للمعلم: منه تضيف أسماء طلابك وتتابع نتائجهم. اختر اسم مستخدم وكلمة مرور تتذكرها، وتُحفظ كلمة المرور مشفّرة على هذا الجهاز فقط.
           </p>
           <form onSubmit={(e) => void submit(e)} noValidate className="auth-form">
             <TextField label="اسم المستخدم" value={username} onChange={setUsername} autoComplete="username" dir="ltr" testId="setup-user" hint="بالإنجليزية أو العربية، دون مسافات." />
@@ -244,7 +250,7 @@ export function SetupPage() {
             <TextField label="أعد كتابة كلمة المرور" value={again} onChange={setAgain} type="password" autoComplete="new-password" dir="ltr" testId="setup-password2" />
             <ErrorBox text={error} />
             <button type="submit" className="btn btn-primary btn-lg" disabled={busy} data-testid="setup-submit">
-              <UserPlus size={18} aria-hidden="true" /> {busy ? 'جارٍ الإنشاء…' : 'إنشاء حساب الأدمن'}
+              <UserPlus size={18} aria-hidden="true" /> {busy ? 'جارٍ الإنشاء…' : 'إنشاء حساب المعلم'}
             </button>
           </form>
         </>
